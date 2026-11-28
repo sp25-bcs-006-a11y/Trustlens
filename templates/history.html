@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Scan History | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+<h1>Recent security reviews</h1>
+    <p>Only compact summaries are kept locally; full messages, passwords, manifests, and website URLs are not stored.</p>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <form method="get" action="{{ url_for('history') }}" class="d-flex flex-wrap gap-2 align-items-center">
+      <label class="form-label mb-0" for="historyTool">Tool</label>
+      <select class="form-select w-auto" id="historyTool" name="tool">
+        <option value="">All tools</option>
+        <option value="extension" {% if tool == 'extension' %}selected{% endif %}>Extension</option>
+        <option value="website" {% if tool == 'website' %}selected{% endif %}>Website</option>
+        <option value="password" {% if tool == 'password' %}selected{% endif %}>Password</option>
+        <option value="email" {% if tool == 'email' %}selected{% endif %}>Email</option>
+        <option value="lookalike" {% if tool == 'lookalike' %}selected{% endif %}>Look-alike</option>
+      </select>
+      <label class="form-label mb-0" for="historyRisk">Risk level</label>
+      <select class="form-select w-auto" id="historyRisk" name="risk_level">
+        <option value="">All levels</option>
+        <option value="Low" {% if risk_level == 'Low' %}selected{% endif %}>Low</option>
+        <option value="Medium" {% if risk_level == 'Medium' %}selected{% endif %}>Medium</option>
+        <option value="High" {% if risk_level == 'High' %}selected{% endif %}>High</option>
+      </select>
+      <button class="btn btn-outline-primary" type="submit">Apply</button>
+    </form>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <a class="btn btn-outline-primary" href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a class="btn btn-outline-primary" href="{{ url_for('history_export') }}">Export CSV</a>
+      <form method="post" action="{{ url_for('history_clear') }}" data-confirm="Clear all scan history? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger" type="submit">Clear all history</button>
+      </form>
+    </div>
+  </div>
+  <div class="panel table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Checked</th><th>Tool</th><th>Subject</th><th>Score</th><th>Level</th><th></th></tr></thead>
+      <tbody>
+      {% for scan in scans %}
+        <tr>
+          <td class="text-nowrap">{{ scan.created_at|stamp }}</td>
+          <td>{{ scan.tool|capitalize }}</td>
+          <td>{{ scan.subject }}</td>
+          <td>{{ scan.score }}/100</td>
+          <td><span class="risk-badge risk-{{ scan.risk_level|lower }}">{{ scan.risk_level }}</span></td>
+          <td class="text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('history_detail', scan_id=scan.id) }}">View</a>
+            <form class="d-inline" method="post" action="{{ url_for('history_delete', scan_id=scan.id) }}" data-confirm="Delete this history entry?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty-state">No scan history yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="d-flex justify-content-between mt-3" aria-label="History pagination">
+    {% if page > 1 %}<a class="btn btn-outline-primary" href="{{ url_for('history', tool=tool, risk_level=risk_level, page=page-1) }}">Previous</a>{% else %}<span></span>{% endif %}
+    {% if has_next %}<a class="btn btn-outline-primary" href="{{ url_for('history', tool=tool, risk_level=risk_level, page=page+1) }}">Next</a>{% endif %}
+  </nav>
+</section>
+{% endblock %}

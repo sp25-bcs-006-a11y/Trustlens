@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Extension events | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading"><h1>Extension events</h1>
+    <p>Installs, updates, enable/disable and permission changes reported by the companion extension.</p></div>
+  {% include "_admin_nav.html" %}
+  <form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <select class="form-select filter-select" name="severity" aria-label="Severity">
+      <option value="">All severities</option>
+      {% for level in ['High', 'Medium', 'Info'] %}<option value="{{ level }}" {{ 'selected' if severity == level }}>{{ level }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline-primary" type="submit">Filter</button>
+  </form>
+  <div class="panel">
+    {% for ev in events %}
+    <article class="event-row">
+      <span class="risk-badge risk-{{ 'high' if ev.severity == 'High' else 'medium' if ev.severity == 'Medium' else 'low' }}">{{ ev.event_type|replace("_", " ") }}</span>
+      <div>
+        <strong>{{ ev.name }}</strong> <small class="muted">on {{ ev.device_label }} · {{ ev.created_at[:16]|replace("T", " ") }}</small>
+        <p class="mb-0">{{ ev.detail }}</p>
+      </div>
+    </article>
+    {% else %}<p class="empty-state">No events yet.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

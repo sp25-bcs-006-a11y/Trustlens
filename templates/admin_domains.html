@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Domain watch | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading"><h1>Watch your domains</h1>
+    <p>Find look-alike domains that now exist, such as typos, swapped letters or bait words added to your name. We only check DNS; we never visit those sites.</p></div>
+  {% include "_admin_nav.html" %}
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="alert alert-success" role="status">{{ notice }}</div>{% endif %}
+
+  <div class="panel mb-4">
+    <h2 class="panel-title">Your watched domains</h2>
+    <form method="post" action="{{ url_for('admin.admin_domains_add') }}" class="d-flex flex-wrap gap-2 mb-3" data-loading="Adding…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control token-name" name="domain" placeholder="yourcompany.com" maxlength="253" required aria-label="Domain to watch">
+      <button class="btn btn-primary" type="submit"><span class="btn-label">Watch domain</span></button>
+    </form>
+    {% if domains %}
+    <ul class="watch-list">
+      {% for d in domains %}
+      <li>
+        <div><strong>{{ d.domain }}</strong>
+          <small class="muted d-block">{% if d.last_scan_at %}Last scan {{ d.last_scan_at[:16]|replace("T", " ") }} · {{ d.last_checked }} variants checked{% else %}Not scanned yet{% endif %}</small></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          {% if d.new_hits %}<span class="risk-badge risk-high">{{ d.new_hits }} new</span>{% endif %}
+          <form method="post" action="{{ url_for('admin.admin_domains_scan', watch_id=d.id) }}" data-loading="Scanning…">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-primary" type="submit"><span class="btn-label">Scan now</span></button>
+          </form>
+          <form method="post" action="{{ url_for('admin.admin_domains_delete', watch_id=d.id) }}" data-confirm="Stop watching {{ d.domain }} and delete its findings?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-state">No domains yet. Add your own domain above to start.</p>{% endif %}
+    <p class="form-text mb-0">{% if external_ok %}Certificate issue dates are checked through crt.sh for up to 20 live look-alikes per scan.{% else %}External lookups are off, so certificate checks are skipped.{% endif %} A scan takes up to about 25 seconds.</p>
+  </div>
+
+  <div class="panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="panel-title mb-0">Look-alikes found</h2>
+      <ul class="nav nav-pills input-tabs">
+        {% for key, label in [('new', 'New'), ('dismissed', 'Dismissed'), ('blocked', 'Blocked')] %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if status == key }}" href="{{ url_for('admin.admin_domains', status=key) }}">{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% for h in hits %}
+    <article class="event-row">
+      <span class="risk-badge risk-{{ h.risk_level|lower }}">{{ h.score }}</span>
+      <div class="flex-grow-1">
+        <strong><code>{{ h.candidate }}</code></strong> <small class="muted">imitates {{ h.watched }}</small>
+        <p class="mb-0 small muted">{{ h.kind|capitalize }} · points to {{ h.addresses|join(", ") }}{% if h.cert_recent %} · <strong>certificate issued in the last 30 days</strong>{% endif %} · first seen {{ h.first_seen[:10] }}</p>
+      </div>
+      <form method="post" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if h.status == 'new' %}
+        <button class="btn btn-sm btn-primary" type="submit" formaction="{{ url_for('admin.admin_domains_hit', hit_id=h.id, action='block') }}">Block</button>
+        <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{{ url_for('admin.admin_domains_hit', hit_id=h.id, action='dismiss') }}">Dismiss</button>
+        {% else %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{{ url_for('admin.admin_domains_hit', hit_id=h.id, action='reopen') }}">Move back</button>
+        {% endif %}
+      </form>
+    </article>
+    {% else %}<p class="empty-state">{% if status == 'new' %}Nothing new. Run a scan to check again.{% else %}Nothing here.{% endif %}</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

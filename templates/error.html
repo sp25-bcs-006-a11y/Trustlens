@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title|default("Request could not be completed") }} | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="panel">
+    {% if status %}<span class="eyebrow">Error {{ status }}</span>{% endif %}
+    <h1 class="panel-title">{{ title|default("Request could not be completed") }}</h1>
+    <p class="mb-0">{{ message }}</p>
+    {% if request.path.startswith('/history') %}
+      <a class="btn btn-primary mt-3" href="{{ url_for('history') }}">Back to history</a>
+    {% else %}
+      <a class="btn btn-primary mt-3" href="{{ url_for('index') }}">Back to workspace</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

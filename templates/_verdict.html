@@ -1,0 +1,20 @@
+{# Plain-language verdict shown first on every result page.
+   Needs: v_tone (low|medium|high|unknown), v_title, v_text; optional v_chip. #}
+<div class="verdict verdict-{{ v_tone }}" role="status">
+  <span class="verdict-icon" aria-hidden="true"><i class="bi {{ {'low': 'bi-shield-check', 'medium': 'bi-exclamation-triangle', 'high': 'bi-shield-x', 'unknown': 'bi-question-circle'}[v_tone] }}"></i></span>
+  <div class="verdict-body">
+    <strong class="verdict-title">{{ v_title }}</strong>
+    <span class="verdict-text">{{ v_text }}</span>
+  </div>
+  {% if v_chip %}<span class="verdict-chip">{{ v_chip }}</span>{% endif %}
+  {% if v_pos is defined and v_pos is not none %}
+  <div class="scale" role="img" aria-label="Position on the scale from low to high risk: {{ v_pos }} of 100">
+    <span class="scale-track">
+      {% if v_low is defined and v_high is defined and v_low is not none and (v_high - v_low) >= 12 %}<span class="scale-range pos-{{ v_low|int }} span-{{ (v_high - v_low)|int }}"></span>{% endif %}
+      <span class="scale-marker pos-{{ [[v_pos|int, 0]|max, 100]|min }}"></span>
+    </span>
+    <span class="scale-ends"><span>Low</span><span>Medium</span><span>High</span></span>
+    {% if v_range_note %}<span class="scale-note">{{ v_range_note }}</span>{% endif %}
+  </div>
+  {% endif %}
+</div>

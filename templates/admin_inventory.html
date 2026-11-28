@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Devices | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading"><h1>Installed extensions</h1>
+    <p>What the companion extension last reported, with a permission-risk score for each extension.</p></div>
+  {% include "_admin_nav.html" %}
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-outline-primary" href="{{ url_for('admin.admin_events') }}"><i class="bi bi-activity me-1" aria-hidden="true"></i>Event timeline</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('admin.admin_inventory_export') }}"><i class="bi bi-download me-1" aria-hidden="true"></i>Export CSV</a>
+  </div>
+  <div class="panel table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Device</th><th>Extension</th><th>Version</th><th>State</th><th>Risk</th><th>Last seen</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr><td>{{ r.device_label }}</td><td><strong>{{ r.name }}</strong><br><code class="small">{{ r.extension_id }}</code> <a class="small" href="{{ url_for('store_reputation_page', id=r.extension_id) }}">store check</a></td><td>{{ r.version }}</td>
+          <td>{{ "Enabled" if r.enabled else "Disabled" }}</td>
+          <td><span class="risk-badge risk-{{ r.risk_level|lower }}">{{ r.risk_level }}</span> <small class="muted">{{ r.score }}/100</small></td>
+          <td>{{ r.last_seen[:16]|replace("T", " ") }}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty-state">No devices have reported yet. Create an API token, then connect the companion extension.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

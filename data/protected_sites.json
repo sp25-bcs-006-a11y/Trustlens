@@ -1,0 +1,562 @@
+{
+ "_comment": "Editable list of protected brands. 'domains' are official domains; 'regional_ok' exempts two-letter country TLD variants of the same name; 'favicon_sha256' is optional.",
+ "sites": [
+  {
+   "name": "PayPal",
+   "domains": [
+    "paypal.com"
+   ],
+   "keywords": [
+    "paypal"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Google",
+   "domains": [
+    "google.com",
+    "gmail.com",
+    "youtube.com"
+   ],
+   "keywords": [
+    "google"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Microsoft",
+   "domains": [
+    "microsoft.com",
+    "live.com",
+    "office.com",
+    "outlook.com",
+    "microsoftonline.com"
+   ],
+   "keywords": [
+    "microsoft"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Apple",
+   "domains": [
+    "apple.com",
+    "icloud.com"
+   ],
+   "keywords": [
+    "apple"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Amazon",
+   "domains": [
+    "amazon.com",
+    "amazonaws.com",
+    "amazon.co.uk"
+   ],
+   "keywords": [
+    "amazon"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Facebook",
+   "domains": [
+    "facebook.com",
+    "fb.com",
+    "meta.com"
+   ],
+   "keywords": [
+    "facebook"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Instagram",
+   "domains": [
+    "instagram.com"
+   ],
+   "keywords": [
+    "instagram"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "WhatsApp",
+   "domains": [
+    "whatsapp.com",
+    "whatsapp.net"
+   ],
+   "keywords": [
+    "whatsapp"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Netflix",
+   "domains": [
+    "netflix.com"
+   ],
+   "keywords": [
+    "netflix"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "LinkedIn",
+   "domains": [
+    "linkedin.com"
+   ],
+   "keywords": [
+    "linkedin"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Twitter / X",
+   "domains": [
+    "twitter.com",
+    "x.com"
+   ],
+   "keywords": [
+    "twitter"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "GitHub",
+   "domains": [
+    "github.com"
+   ],
+   "keywords": [
+    "github"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Dropbox",
+   "domains": [
+    "dropbox.com"
+   ],
+   "keywords": [
+    "dropbox"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Adobe",
+   "domains": [
+    "adobe.com"
+   ],
+   "keywords": [
+    "adobe"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Binance",
+   "domains": [
+    "binance.com"
+   ],
+   "keywords": [
+    "binance"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Coinbase",
+   "domains": [
+    "coinbase.com"
+   ],
+   "keywords": [
+    "coinbase"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Chase",
+   "domains": [
+    "chase.com"
+   ],
+   "keywords": [
+    "chase"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Bank of America",
+   "domains": [
+    "bankofamerica.com"
+   ],
+   "keywords": [
+    "bank",
+    "bankofamerica"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Wells Fargo",
+   "domains": [
+    "wellsfargo.com"
+   ],
+   "keywords": [
+    "wells",
+    "wellsfargo"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Citibank",
+   "domains": [
+    "citi.com",
+    "citibank.com"
+   ],
+   "keywords": [
+    "citi",
+    "citibank"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "HSBC",
+   "domains": [
+    "hsbc.com"
+   ],
+   "keywords": [
+    "hsbc"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Standard Chartered",
+   "domains": [
+    "sc.com",
+    "standardchartered.com"
+   ],
+   "keywords": [
+    "sc",
+    "standard"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "DHL",
+   "domains": [
+    "dhl.com"
+   ],
+   "keywords": [
+    "dhl"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "FedEx",
+   "domains": [
+    "fedex.com"
+   ],
+   "keywords": [
+    "fedex"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "UPS",
+   "domains": [
+    "ups.com"
+   ],
+   "keywords": [
+    "ups"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "USPS",
+   "domains": [
+    "usps.com"
+   ],
+   "keywords": [
+    "usps"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "eBay",
+   "domains": [
+    "ebay.com"
+   ],
+   "keywords": [
+    "ebay"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Steam",
+   "domains": [
+    "steampowered.com",
+    "steamcommunity.com"
+   ],
+   "keywords": [
+    "steam",
+    "steampowered"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Spotify",
+   "domains": [
+    "spotify.com"
+   ],
+   "keywords": [
+    "spotify"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Zoom",
+   "domains": [
+    "zoom.us"
+   ],
+   "keywords": [
+    "zoom"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Slack",
+   "domains": [
+    "slack.com"
+   ],
+   "keywords": [
+    "slack"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Yahoo",
+   "domains": [
+    "yahoo.com"
+   ],
+   "keywords": [
+    "yahoo"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Telegram",
+   "domains": [
+    "telegram.org",
+    "t.me"
+   ],
+   "keywords": [
+    "telegram"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "TikTok",
+   "domains": [
+    "tiktok.com"
+   ],
+   "keywords": [
+    "tiktok"
+   ],
+   "regional_ok": true,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Stripe",
+   "domains": [
+    "stripe.com"
+   ],
+   "keywords": [
+    "stripe"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Wise",
+   "domains": [
+    "wise.com"
+   ],
+   "keywords": [
+    "wise"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Revolut",
+   "domains": [
+    "revolut.com"
+   ],
+   "keywords": [
+    "revolut"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "HBL (Habib Bank)",
+   "domains": [
+    "hbl.com"
+   ],
+   "keywords": [
+    "hbl"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "UBL (United Bank)",
+   "domains": [
+    "ubldigital.com",
+    "ubl.com.pk"
+   ],
+   "keywords": [
+    "ubl",
+    "ubldigital"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Meezan Bank",
+   "domains": [
+    "meezanbank.com"
+   ],
+   "keywords": [
+    "meezan",
+    "meezanbank"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Allied Bank",
+   "domains": [
+    "abl.com"
+   ],
+   "keywords": [
+    "abl",
+    "allied"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Bank Alfalah",
+   "domains": [
+    "bankalfalah.com"
+   ],
+   "keywords": [
+    "bank",
+    "bankalfalah"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Easypaisa",
+   "domains": [
+    "easypaisa.com.pk"
+   ],
+   "keywords": [
+    "easypaisa"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "JazzCash",
+   "domains": [
+    "jazzcash.com.pk"
+   ],
+   "keywords": [
+    "jazzcash"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Daraz",
+   "domains": [
+    "daraz.pk"
+   ],
+   "keywords": [
+    "daraz"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "NADRA",
+   "domains": [
+    "nadra.gov.pk"
+   ],
+   "keywords": [
+    "nadra"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "State Bank of Pakistan",
+   "domains": [
+    "sbp.org.pk"
+   ],
+   "keywords": [
+    "sbp",
+    "state"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  },
+  {
+   "name": "Federal Board of Revenue",
+   "domains": [
+    "fbr.gov.pk"
+   ],
+   "keywords": [
+    "fbr",
+    "federal"
+   ],
+   "regional_ok": false,
+   "favicon_sha256": ""
+  }
+ ]
+}

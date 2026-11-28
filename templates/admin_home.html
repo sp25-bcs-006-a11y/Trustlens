@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admin | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+<h1>Control centre</h1>
+    <p>Policies, devices and accounts in one place.</p>
+  </div>
+  {% include "_admin_nav.html" %}
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><a class="panel dashboard-stat stat-link" href="{{ url_for('admin.admin_lists') }}"><small>List entries</small><strong>{{ stats.lists }}</strong><span>allow &amp; block rules</span></a></div>
+    <div class="col-6 col-lg-3"><a class="panel dashboard-stat stat-link" href="{{ url_for('admin.admin_inventory') }}"><small>Devices</small><strong>{{ stats.devices }}</strong><span>reporting extensions</span></a></div>
+    <div class="col-6 col-lg-3"><a class="panel dashboard-stat stat-link" href="{{ url_for('admin.admin_events', severity='High') }}"><small>ALERTS (7 DAYS)</small><strong>{{ stats.alerts }}</strong><span>high-severity events</span></a></div>
+    <div class="col-6 col-lg-3"><a class="panel dashboard-stat stat-link" href="{{ url_for('admin.admin_domains') }}"><small>New look-alikes</small><strong>{{ stats.lookalikes }}</strong><span>domains to review</span></a></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h2 class="panel-title">Recent device alerts</h2>
+        {% if alerts %}
+        <ul class="alert-list">
+          {% for a in alerts %}<li><span class="risk-badge risk-high">{{ a.event_type|replace("_", " ") }}</span><div><strong>{{ a.name }}</strong><small>{{ a.device_label }} · {{ a.created_at[:16]|replace("T", " ") }}</small><p>{{ a.detail }}</p></div></li>{% endfor %}
+        </ul>
+        {% else %}<p class="empty-state">No high-severity extension events yet. Connect the companion extension to see them here.</p>{% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel h-100">
+        <h2 class="panel-title">Audit log integrity</h2>
+        {% if chain.ok %}
+          <p class="lookalike-verdict lookalike-clear"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Chain verified</p>
+          <p class="muted">{{ chain.checked }} entries checked; every entry links to the one before it.</p>
+        {% else %}
+          <p class="lookalike-verdict"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Chain broken at entry {{ chain.broken_at }}</p>
+          <p class="muted">{{ chain.reason }}</p>
+        {% endif %}
+        <a class="btn btn-outline-primary" href="{{ url_for('admin.admin_audit', verify=1) }}">Open audit log</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

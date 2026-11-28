@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Privacy and External Lookups | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Security workspace</a>
+<h1>What leaves this app?</h1>
+    <p>ExtensionGuard runs locally, but optional reputation and public-infrastructure checks send limited indicators to third-party services. Provider results can be incomplete, stale, or incorrect.</p>
+  </div>
+
+  <div class="panel">
+    <h2 class="panel-title">Optional threat-intelligence providers</h2>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Provider</th><th>When enabled</th><th>Data sent and notes</th></tr></thead>
+        <tbody>
+          <tr>
+            <th>Google Safe Browsing</th>
+            <td>Website checks; up to ten eligible manifest-referenced hosts; email-link checks only when the user selects the online-check option.</td>
+            <td>A sanitized URL is sent over HTTPS; the query string is omitted unless <code>EXTENSIONGUARD_FEED_SEND_QUERY=1</code>. Website paths remain; extension checks use a synthetic root URL. Credentials and fragments are removed. An API key is required. Safe Browsing v4 is for non-commercial use; do not enable it for commercial use. This product uses the Google Safe Browsing service. Google Safe Browsing is a trademark of Google LLC.</td>
+          </tr>
+          <tr>
+            <th>URLhaus</th>
+            <td>Website checks; up to ten eligible manifest-referenced hosts; email-link checks only when selected.</td>
+            <td>A sanitized URL with its query string omitted by default, or a hostname when no full URL is available, is sent to URLhaus. Set <code>EXTENSIONGUARD_FEED_SEND_QUERY=1</code> to opt in to query transmission. Extension checks use a synthetic root URL. Credentials and fragments are removed. A URLhaus Auth-Key is required. The service is subject to its fair-use terms; commercial use may require a paid plan.</td>
+          </tr>
+          <tr>
+            <th>OpenPhish Community Feed</th>
+            <td>Only when feed access is enabled by configuration; extension and email hosts are matched against the locally cached feed.</td>
+            <td>The app downloads the public feed and compares URLs/hostnames locally; it does not send the submitted URL to OpenPhish. Community-feed use is limited to academic/personal research; business use requires written consent. Do not redistribute the feed.</td>
+          </tr>
+          <tr>
+            <th>PhishTank</th>
+            <td>Website checks; up to ten eligible manifest-referenced hosts; email-link checks only when selected.</td>
+            <td>A sanitized URL, including its query string, and API key are sent over HTTPS; extension checks use the hostname and a synthetic root URL. Credentials and fragments are removed. The request includes a descriptive User-Agent. The service applies rate limits; verify current provider terms before deployment.</td>
+          </tr>
+          <tr>
+            <th>VirusTotal</th>
+            <td>When a VirusTotal API key is configured; extension hosts are checked, and email checks use it only after the user opts in.</td>
+            <td>The hostname is sent with the API key. VirusTotal may add queried indicators to its dataset. Do not query confidential or personal domains.</td>
+          </tr>
+          <tr>
+            <th>Cloudflare DNS, TLS, and RDAP</th>
+            <td>Website checks while external lookups are enabled.</td>
+            <td>The hostname is sent to Cloudflare’s public DNS service and the relevant public RDAP registry; the app also makes a standard HTTPS handshake to the public host. Private/non-public resolved addresses are not used for a connection.</td>
+          </tr>
+          <tr>
+            <th>Have I Been Pwned</th>
+            <td>Only when the user selects the password breach check.</td>
+            <td>Only the first five characters of a locally computed SHA-1 password hash are sent. The password and full hash are not sent; the provider still observes the prefix, IP address, and request time.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Local processing and controls</h2>
+    <ul class="mb-0">
+      <li>Email content, headers, full URLs, passwords, uploaded manifests, and attachment contents are not stored in history or application logs.</li>
+      <li>Attachment hashes are computed in memory. They are never sent for a network lookup; a previously cached hash match may be checked locally.</li>
+      <li>Email link reputation checks are off by default and capped at 10 links per message. Unselected email scans may still use current local feed-cache results.</li>
+      <li>Extension checks assess at most ten distinct hosts from manifest host permissions, content-script matches, external connections, exposed resources, homepage, or update URL. Only eligible hostnames are sent, and only when a configured provider is enabled; URL paths, queries, extension files, and page content are not sent.</li>
+      <li>Short-link checks use redirect headers only, with public-address checks on every hop. Page content is not downloaded or executed.</li>
+      <li>Set <code>EXTENSIONGUARD_DISABLE_EXTERNAL=1</code> to disable external network lookups, including threat feeds, DNS/TLS/RDAP, VirusTotal, and password-breach checks. Current cached results may still be read locally.</li>
+      <li>The look-alike checker compares a domain with a local brand list. If external lookups are on, it may fetch the suspect page (no scripts run, 512 KB cap, public addresses only) and the real site's page to compare titles, forms and favicon. The optional sandbox screenshot is off by default and the image is hashed in memory, not stored.</li>
+      <li>The companion extension sends only extension IDs, names, versions, enabled state and permission lists, plus a device label you choose. It never sends browsing history, page content or cookies. Tokens are stored as hashes. Sign-in, list and account changes are written to a tamper-evident audit log that never records passwords or tokens.</li>
+      <li>The email breach checker sends the address you type (with your consent) to Have I Been Pwned if <code>HIBP_API_KEY</code> is set, otherwise to XposedOrNot. The address is not stored, logged, or added to scan history, and only breach names, dates and data types are shown.</li>
+      <li>The store reputation tool sends only the extension ID to <code>chromewebstore.google.com</code> and caches the answer for 24 hours. It keeps a small local snapshot (publisher, version, user count) per ID so a later publisher change can be noticed. It is not added to scan history.</li>
+      <li>Domain watch (admin only) generates look-alike names of your own domains and resolves them in DNS from the server. If external lookups are on, up to 20 live candidates per scan are also looked up by name on crt.sh for recent certificates. Candidate sites are never visited or fetched.</li>
+      <li>Configure providers only with the environment variables documented in the README. API keys are not displayed, returned in results, or logged.</li>
+    </ul>
+  </div>
+<p>Website checks also read the page you submit (and up to three same-site pages) from public addresses only, without running scripts or sending cookies; page text is analysed in memory and not stored. Pasting an extension ID downloads that public package from Google's extension update service for scanning.</p>
+</section>
+{% endblock %}

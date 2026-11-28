@@ -1,0 +1,3 @@
+# Optional: look-alike screenshot sandbox (EXTENSIONGUARD_ENABLE_SANDBOX=1)
+playwright
+Pillow

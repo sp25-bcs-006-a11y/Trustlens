@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Download Organizer",
+  "description": "Organize browser downloads and provide quick access to recent files.",
+  "version": "1.2.0",
+  "permissions": [
+    "tabs",
+    "downloads",
+    "storage"
+  ]
+}

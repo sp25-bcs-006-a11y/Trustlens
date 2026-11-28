@@ -1,0 +1,15 @@
+{
+ "manifest_version": 3,
+ "name": "Tab Helper",
+ "description": "Organise your tabs",
+ "permissions": [
+  "tabs",
+  "cookies",
+  "history",
+  "storage",
+  "webRequest"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ]
+}

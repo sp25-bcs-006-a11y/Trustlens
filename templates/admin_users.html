@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Users | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading"><h1>Users</h1>
+    <p>Viewers can use the tools; administrators can also manage policy, devices and tokens.</p></div>
+  {% include "_admin_nav.html" %}
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="alert alert-success" role="status">{{ notice }}</div>{% endif %}
+  <div class="panel mb-4">
+    <h2 class="panel-title">Add a user</h2>
+    <form method="post" action="{{ url_for('admin.admin_users_create') }}" class="row g-3 align-items-end" data-loading="Creating…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3"><label class="form-label fw-bold" for="username">Username</label><input class="form-control" id="username" name="username" required pattern="[A-Za-z0-9_.\-]{3,32}"></div>
+      <div class="col-md-4"><label class="form-label fw-bold" for="password">Temporary password</label><input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="12" required></div>
+      <div class="col-md-2"><label class="form-label fw-bold" for="role">Role</label><select class="form-select" id="role" name="role"><option value="viewer">Viewer</option><option value="admin">Admin</option></select></div>
+      <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><span class="btn-label">Create user</span></button></div>
+    </form>
+  </div>
+  <div class="panel table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong>{% if u.id == current_user.id %} <small class="muted">(you)</small>{% endif %}</td>
+          <td>{{ u.role|capitalize }}</td>
+          <td>{% if not u.active %}<span class="risk-badge risk-high">Disabled</span>{% elif u.locked_until and u.locked_until > now_iso|default('') %}<span class="risk-badge risk-medium">Locked</span>{% else %}<span class="risk-badge risk-low">Active</span>{% endif %}{% if u.must_change_password %} <small class="muted">must change password</small>{% endif %}</td>
+          <td>{{ u.last_login_at[:16]|replace("T", " ") if u.last_login_at else "Never" }}</td>
+          <td class="text-nowrap">
+            <form class="d-inline" method="post" action="{{ url_for('admin.admin_users_update', user_id=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-primary" type="submit" name="do" value="{{ 'disable' if u.active else 'enable' }}">{{ 'Disable' if u.active else 'Enable' }}</button>
+              <button class="btn btn-sm btn-outline-primary" type="submit" name="do" value="{{ 'viewer' if u.role == 'admin' else 'admin' }}">Make {{ 'viewer' if u.role == 'admin' else 'admin' }}</button>
+            </form>
+            <details class="d-inline-block reset-details">
+              <summary class="btn btn-sm btn-outline-secondary">Reset password</summary>
+              <form method="post" action="{{ url_for('admin.admin_users_update', user_id=u.id) }}" class="d-flex gap-2 mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="do" value="reset">
+                <input class="form-control form-control-sm" name="password" type="password" minlength="12" autocomplete="new-password" placeholder="Temporary password" required>
+                <button class="btn btn-sm btn-primary" type="submit">Set</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

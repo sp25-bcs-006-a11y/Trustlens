@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Broad Security Monitor Example",
+  "version": "1.0.0",
+  "description": "A synthetic example for reviewing broad website security monitoring settings.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ],
+  "externally_connectable": {
+    "ids": [
+      "*"
+    ],
+    "matches": [
+      "<all_urls>"
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "images/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'unsafe-eval'; object-src 'self'"
+  },
+  "update_url": "https://updates.example.invalid/extension"
+}

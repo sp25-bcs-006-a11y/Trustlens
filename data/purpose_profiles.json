@@ -1,0 +1,478 @@
+{
+  "general": {
+    "label": "Other",
+    "keywords": [],
+    "expected_permissions": [],
+    "plausible_permissions": [],
+    "expected_host_access": false
+  },
+  "productivity_notes": {
+    "label": "Productivity/Notes",
+    "keywords": [
+      "notes",
+      "productivity",
+      "task",
+      "focus",
+      "organizer"
+    ],
+    "expected_permissions": [
+      "storage",
+      "alarms",
+      "notifications",
+      "activeTab",
+      "tabs"
+    ],
+    "plausible_permissions": [
+      "scripting",
+      "contextMenus",
+      "sidePanel"
+    ],
+    "expected_host_access": false
+  },
+  "ad_blocker": {
+    "label": "Ad blocker",
+    "keywords": [
+      "ad blocker",
+      "adblock",
+      "block ads",
+      "advertisement blocker"
+    ],
+    "expected_permissions": [
+      "declarativeNetRequest",
+      "declarativeNetRequestWithHostAccess",
+      "webRequest",
+      "storage",
+      "tabs"
+    ],
+    "plausible_permissions": [
+      "declarativeNetRequestFeedback",
+      "contextMenus"
+    ],
+    "expected_host_access": true
+  },
+  "password_manager": {
+    "label": "Password manager",
+    "keywords": [
+      "password manager",
+      "password",
+      "credential",
+      "vault",
+      "passkey"
+    ],
+    "expected_permissions": [
+      "storage",
+      "activeTab",
+      "scripting",
+      "tabs",
+      "identity"
+    ],
+    "plausible_permissions": [
+      "contextMenus",
+      "notifications",
+      "sidePanel",
+      "webNavigation"
+    ],
+    "expected_host_access": true
+  },
+  "developer_tools": {
+    "label": "Developer tools",
+    "keywords": [
+      "developer tools",
+      "developer",
+      "debugger",
+      "devtools",
+      "web development"
+    ],
+    "expected_permissions": [
+      "debugger",
+      "tabs",
+      "scripting",
+      "storage"
+    ],
+    "plausible_permissions": [
+      "webRequest",
+      "activeTab",
+      "downloads",
+      "nativeMessaging",
+      "sidePanel"
+    ],
+    "expected_host_access": false
+  },
+  "shopping_coupons": {
+    "label": "Shopping/coupons",
+    "keywords": [
+      "shopping",
+      "coupon",
+      "coupons",
+      "cashback",
+      "price comparison"
+    ],
+    "expected_permissions": [
+      "storage",
+      "tabs",
+      "activeTab"
+    ],
+    "plausible_permissions": [
+      "scripting",
+      "contextMenus",
+      "notifications",
+      "alarms",
+      "sidePanel"
+    ],
+    "expected_host_access": true
+  },
+  "accessibility": {
+    "label": "Accessibility",
+    "keywords": [
+      "accessibility",
+      "screen reader",
+      "dyslexia",
+      "read aloud"
+    ],
+    "expected_permissions": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "tts"
+    ],
+    "plausible_permissions": [
+      "tabs",
+      "contextMenus",
+      "sidePanel"
+    ],
+    "expected_host_access": true
+  },
+  "vpn_proxy": {
+    "label": "VPN/proxy",
+    "keywords": [
+      "vpn",
+      "proxy",
+      "virtual private network"
+    ],
+    "expected_permissions": [
+      "proxy",
+      "storage",
+      "webRequest",
+      "webRequestBlocking"
+    ],
+    "plausible_permissions": [
+      "tabs",
+      "privacy",
+      "notifications",
+      "alarms",
+      "declarativeNetRequest",
+      "activeTab"
+    ],
+    "expected_host_access": true
+  },
+  "screenshot_pdf": {
+    "label": "Screenshot/PDF tools",
+    "keywords": [
+      "screenshot",
+      "screen capture",
+      "pdf",
+      "print to pdf",
+      "capture page"
+    ],
+    "expected_permissions": [
+      "activeTab",
+      "tabCapture",
+      "storage"
+    ],
+    "plausible_permissions": [
+      "desktopCapture",
+      "pageCapture",
+      "downloads",
+      "scripting",
+      "contextMenus"
+    ],
+    "expected_host_access": false
+  },
+  "social_media": {
+    "label": "Social media",
+    "keywords": [
+      "social media",
+      "social network",
+      "social feed",
+      "social"
+    ],
+    "expected_permissions": [
+      "storage",
+      "tabs"
+    ],
+    "plausible_permissions": [
+      "scripting",
+      "activeTab",
+      "notifications",
+      "webNavigation",
+      "sidePanel"
+    ],
+    "expected_host_access": true
+  },
+  "translation": {
+    "label": "Translation",
+    "keywords": [
+      "translation",
+      "translator",
+      "translate",
+      "language"
+    ],
+    "expected_permissions": [
+      "activeTab",
+      "scripting",
+      "storage"
+    ],
+    "plausible_permissions": [
+      "contextMenus",
+      "tabs",
+      "tts"
+    ],
+    "expected_host_access": true
+  },
+  "download_manager": {
+    "label": "Download manager",
+    "keywords": [
+      "download",
+      "file organizer",
+      "download manager",
+      "organizer"
+    ],
+    "expected_permissions": [
+      "downloads",
+      "downloads.open",
+      "storage",
+      "notifications",
+      "alarms",
+      "tabs"
+    ],
+    "plausible_permissions": [
+      "contextMenus",
+      "sidePanel",
+      "background"
+    ],
+    "expected_host_access": false
+  },
+  "security_monitoring": {
+    "label": "Security monitoring",
+    "keywords": [
+      "security",
+      "phishing",
+      "malware",
+      "safe browsing",
+      "antivirus"
+    ],
+    "expected_permissions": [
+      "declarativeNetRequest",
+      "declarativeNetRequestWithHostAccess",
+      "webRequest",
+      "storage",
+      "tabs",
+      "webNavigation"
+    ],
+    "plausible_permissions": [
+      "notifications",
+      "alarms",
+      "declarativeNetRequestFeedback"
+    ],
+    "expected_host_access": true
+  },
+  "privacy": {
+    "label": "Privacy",
+    "keywords": [
+      "privacy",
+      "tracker blocker",
+      "tracking protection",
+      "anti tracking"
+    ],
+    "expected_permissions": [
+      "declarativeNetRequest",
+      "declarativeNetRequestWithHostAccess",
+      "webRequest",
+      "storage",
+      "privacy",
+      "tabs"
+    ],
+    "plausible_permissions": [
+      "browsingData",
+      "declarativeNetRequestFeedback"
+    ],
+    "expected_host_access": true
+  },
+  "writing_assistant": {
+    "label": "Writing assistant",
+    "keywords": [
+      "grammar",
+      "writing assistant",
+      "spell check",
+      "proofread",
+      "autocorrect"
+    ],
+    "expected_permissions": [
+      "storage",
+      "activeTab",
+      "scripting",
+      "contextMenus"
+    ],
+    "plausible_permissions": [
+      "clipboardRead",
+      "clipboardWrite",
+      "tabs",
+      "identity"
+    ],
+    "expected_host_access": true
+  },
+  "tab_manager": {
+    "label": "Tab manager",
+    "keywords": [
+      "tab manager",
+      "tab suspender",
+      "tab groups",
+      "session manager",
+      "tabs organizer"
+    ],
+    "expected_permissions": [
+      "tabs",
+      "storage",
+      "tabGroups",
+      "sessions"
+    ],
+    "plausible_permissions": [
+      "alarms",
+      "contextMenus",
+      "bookmarks",
+      "history",
+      "favicon"
+    ],
+    "expected_host_access": false
+  },
+  "email_productivity": {
+    "label": "Email/calendar helper",
+    "keywords": [
+      "gmail",
+      "email tracker",
+      "calendar",
+      "inbox",
+      "mail merge"
+    ],
+    "expected_permissions": [
+      "storage",
+      "identity",
+      "activeTab",
+      "scripting",
+      "alarms"
+    ],
+    "plausible_permissions": [
+      "notifications",
+      "tabs",
+      "contextMenus"
+    ],
+    "expected_host_access": true
+  },
+  "crypto_wallet": {
+    "label": "Crypto wallet",
+    "keywords": [
+      "crypto wallet",
+      "web3",
+      "ethereum wallet",
+      "metamask",
+      "blockchain wallet"
+    ],
+    "expected_permissions": [
+      "storage",
+      "activeTab",
+      "notifications",
+      "scripting"
+    ],
+    "plausible_permissions": [
+      "clipboardWrite",
+      "alarms",
+      "tabs",
+      "identity",
+      "sidePanel"
+    ],
+    "expected_host_access": true
+  },
+  "new_tab_weather": {
+    "label": "New tab / weather",
+    "keywords": [
+      "new tab",
+      "weather",
+      "startpage",
+      "speed dial",
+      "dashboard tab"
+    ],
+    "expected_permissions": [
+      "storage",
+      "geolocation",
+      "topSites"
+    ],
+    "plausible_permissions": [
+      "alarms",
+      "bookmarks",
+      "favicon"
+    ],
+    "expected_host_access": false
+  },
+  "cookie_manager": {
+    "label": "Cookie manager",
+    "keywords": [
+      "cookie manager",
+      "cookie editor",
+      "cookie banner",
+      "cookie consent"
+    ],
+    "expected_permissions": [
+      "cookies",
+      "storage",
+      "activeTab"
+    ],
+    "plausible_permissions": [
+      "tabs",
+      "contextMenus",
+      "declarativeNetRequest"
+    ],
+    "expected_host_access": true
+  },
+  "dark_mode": {
+    "label": "Dark mode / page style",
+    "keywords": [
+      "dark mode",
+      "night mode",
+      "dark theme",
+      "custom css",
+      "user style"
+    ],
+    "expected_permissions": [
+      "storage",
+      "activeTab",
+      "scripting"
+    ],
+    "plausible_permissions": [
+      "tabs",
+      "contextMenus"
+    ],
+    "expected_host_access": true
+  },
+  "video_enhancer": {
+    "label": "Video enhancer",
+    "keywords": [
+      "video speed",
+      "video enhancer",
+      "youtube",
+      "picture in picture",
+      "video downloader"
+    ],
+    "expected_permissions": [
+      "storage",
+      "activeTab",
+      "scripting"
+    ],
+    "plausible_permissions": [
+      "downloads",
+      "tabs",
+      "contextMenus",
+      "webRequest"
+    ],
+    "expected_host_access": true
+  }
+}

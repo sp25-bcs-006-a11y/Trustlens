@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Website URL Checker | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Security workspace</a>
+<h1>Check a website</h1>
+    <p>Five checks feed one trust score: the link, the server, threat databases, who the domain claims to be, and what the page asks of you.</p>
+    {% if result %}<p class="report-ref"><span>Reference <strong>{{ result.url|reference }}</strong></span><span>Checked {{ result.analyzed_at or 'just now' }}</span></p>{% endif %}
+    <div class="page-trust-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Results are indicators, not proof of authenticity or safety.</span></div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="panel website-form-panel">
+    <form action="{{ url_for('website_analyzer') }}" method="post" data-loading="Checking website…" data-steps="Checking the address|Following redirects|Asking threat databases|Reading the page|Writing the verdict">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-bold" for="website_url">Website URL or domain</label>
+      <div class="input-group input-group-lg website-input-group">
+        <span class="input-group-text">Address</span>
+        <input class="form-control" id="website_url" name="website_url" type="text"
+               value="{{ website_url|default('') }}" placeholder="https://example.com" autocomplete="url" required>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-search me-2" aria-hidden="true"></i>Check website</button>
+      </div>
+      <p class="form-text mb-0 mt-2">You can enter a domain name or a full http:// or https:// URL.</p>
+    </form>
+  </div>
+
+  {% if result %}
+  {% set r = result.review %}
+  {% with v_tone=('unknown' if r.verdict.startswith('Unverified') or r.verdict.startswith('Not a public') else r.band), v_title=r.headline, v_text=r.action, v_chip='Confidence: ' ~ r.confidence, v_pos=(100 - r.trust_score), v_low=r.range.low, v_high=r.range.high, v_range_note=(('Plausible range ' ~ r.range.low ~ '–' ~ r.range.high ~ '. ' ~ r.unverified|length ~ (' check did' if r.unverified|length == 1 else ' checks did') ~ ' not run.') if r.range.wide else None) %}{% include "_verdict.html" %}{% endwith %}
+  <div class="panel mt-4 why-panel">
+    <h2 class="panel-title">Why this rating</h2>
+    <p class="why-headline">{{ r.why.headline }}</p>
+    <div class="why-grid">
+      <div>
+        <h3 class="check-heading">What drove it</h3>
+        {% if r.why.because %}
+        <ol class="why-list">{% for b in r.why.because %}<li>{{ b }}</li>{% endfor %}</ol>
+        {% else %}<p class="muted mb-0">No red flag was found by the checks that ran.</p>{% endif %}
+      </div>
+      <div>
+        <h3 class="check-heading">Why it is not fully trusted</h3>
+        <ul class="why-list">{% for item in r.why.not_safe %}<li>{{ item }}</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <h3 class="check-heading">Why it is not rated higher</h3>
+        {% if r.why.not_higher %}
+        <ul class="why-list">{% for item in r.why.not_higher %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% else %}<p class="muted mb-0">Every check that ran reached its highest-risk threshold, so nothing lowers the rating.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-2">
+    <div class="col-lg-5">
+      <div class="score-card website-score-card">
+        <span class="eyebrow">Trust score</span>
+        <div class="score-line"><span class="score-number">{{ r.trust_score }}</span><span class="score-outof">/ 100</span></div>
+        <span class="risk-badge risk-{{ r.band }}">{{ r.verdict }}</span>
+        <progress class="score-meter riskbar-{{ r.band }}" value="{{ r.trust_score }}" max="100" aria-label="Trust score">{{ r.trust_score }}</progress>
+        <p class="score-caption">Confidence {{ r.confidence }}. {{ r.stages_run }} of {{ r.stages_total }} checks ran.</p>
+        <p class="score-explanation">The score starts at 35, rises with evidence of a track record and falls with every risk found. A site is never called safe just because nothing was flagged.</p>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100 website-detail-panel">
+        <h2 class="panel-title">What moved the score</h2>
+        <p class="website-url">{{ result.url }}</p>
+        {% if r.drivers %}
+        <ul class="driver-list">
+          {% for d in r.drivers %}
+          <li class="driver driver-{{ d.kind }}">
+            <span class="driver-pts" aria-hidden="true">{{ '+' if d.kind == 'good' else '−' }}{{ d.points }}</span>
+            <span class="driver-text"><span class="visually-hidden">{{ 'Raises trust by' if d.kind == 'good' else 'Lowers trust by' }} {{ d.points }}: </span>{{ d.text }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-state mb-0">Nothing raised or lowered the score. With no red flags and no track record, the site stays unverified.</p>
+        {% endif %}
+        {% if r.positives %}<p class="form-text mb-0 mt-3">Good signs on the page: {{ r.positives|map('replace','_',' ')|join(', ') }}.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if r.unverified %}
+  <div class="panel mt-4 unverified-panel">
+    <h2 class="panel-title">What we could not verify</h2>
+    <p class="muted mb-2">These checks did not run. Missing is not the same as clean, so they are not counted for or against the site.</p>
+    <ul class="unverified-list">{% for u in r.unverified %}<li><strong>{{ u.what }}.</strong> {{ u.why }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if previous %}
+  <div class="alert alert-light border mt-4 prev-check" role="status">
+    <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
+    Last checked {{ previous.created_at[:10] }}: risk {{ previous.score }} ({{ previous.risk_level }}), now {{ result.score }} ({{ result.risk_level }}).
+    {% if result.score - previous.score >= 15 %}<strong>It looks worse than before.</strong>{% elif previous.score - result.score >= 15 %}It looks better than before.{% else %}No significant change.{% endif %}
+  </div>
+  {% endif %}
+
+  {% if not r.evidence and r.verdict.startswith('Unverified') %}
+  <div class="alert alert-secondary mt-4" role="status">No evidence of a track record was found (domain age, valid certificate, clean threat databases, contact and policy pages). A site with no red flags and no track record is <strong>unverified</strong>, not safe.</div>
+  {% endif %}
+
+  {% include "_policy.html" %}
+  {% set flags_total = r.stages|map(attribute='red_flags')|map('length')|sum %}
+  {% set good_total = r.stages|map(attribute='good')|map('length')|sum %}
+  <div class="panel mt-4">
+    <div class="section-head mb-3">
+      <div>
+        <h2 class="panel-title mb-1">Risk by check</h2>
+        <p class="muted mb-0">{{ flags_total }} red flag{{ '' if flags_total == 1 else 's' }} and {{ good_total }} good sign{{ '' if good_total == 1 else 's' }} across {{ r.stages_total }} checks. A check rated High is where the risk is.</p>
+      </div>
+    </div>
+    <ol class="review-steps">
+      {% for s in r.stages %}
+      <li class="review-step step-{{ s.status }}">
+        <details open>
+          <summary>
+            <i class="bi {{ s.icon }}" aria-hidden="true"></i>
+            <span class="step-title">{{ s.title }}</span>
+            <span class="risk-badge level-{{ s.tone }}">{{ s.level }}</span>
+          </summary>
+          <p class="step-summary">{{ s.summary }}</p>
+          <p class="step-why"><strong>Why {{ s.level|lower if s.level != 'Not checked' else 'not checked' }}:</strong> {{ s.why }}</p>
+          {% if s.key == 'address' and result.redirect_chain and result.redirect_chain.chain %}
+          <ol class="redirect-chain">{% for address in result.redirect_chain.chain %}<li><code>{{ address }}</code></li>{% endfor %}</ol>
+          {% endif %}
+          {% if s.key == 'content' and result.crawl.pages %}
+          <ul class="crawl-pages">{% for p in result.crawl.pages %}<li><code>{{ p.url }}</code>{% if p.title %} — {{ p.title }}{% endif %}</li>{% endfor %}</ul>
+          {% endif %}
+          <div class="check-columns">
+            <div>
+              <h3 class="check-heading">Red flags</h3>
+              {% if s.red_flags %}
+              <ul class="flag-list">
+                {% for f in s.red_flags %}
+                <li>
+                  <div class="flag-head"><span class="flag-title">{{ f.title }}</span><span class="flag-points">+{{ f.points }}</span></div>
+                  <p>{{ f.description }}</p>
+                </li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              <p class="muted mb-0">{{ 'Not checked.' if not s.ran else 'None found by this check.' }}</p>
+              {% endif %}
+            </div>
+            <div>
+              <h3 class="check-heading">Good signs</h3>
+              {% if s.good %}
+              <ul class="good-list">{% for g in s.good %}<li><i class="bi bi-check2" aria-hidden="true"></i>{{ g.text }}</li>{% endfor %}</ul>
+              {% else %}
+              <p class="muted mb-0">None found by this check.</p>
+              {% endif %}
+            </div>
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <details class="form-details mt-4" open><summary>Technical details: DNS, HTTPS, registration and threat-feed tables</summary>
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-shield-check me-2 panel-title-icon" aria-hidden="true"></i>Public checks</h2>
+    <p class="muted">Checks are best-effort and may be unavailable due to DNS, certificate, or registry service limitations. Unknown is not treated as safe or risky.</p>
+    <div class="row g-3">
+      <div class="col-md-6 col-xl-3">
+        <article class="live-check-card">
+          <h3><i class="bi bi-diagram-3 me-2 panel-title-icon" aria-hidden="true"></i>Public DNS</h3>
+          {% if result.live_checks.dns.status == "resolved" %}
+            <span class="live-status live-ok">Resolved</span>
+            <p>Public addresses: {{ result.live_checks.dns.addresses|join(", ") }}</p>
+          {% else %}
+            <span class="live-status live-unknown">{{ result.live_checks.dns.status|capitalize }}</span>
+            <p>{{ result.live_checks.dns.detail }}</p>
+          {% endif %}
+        </article>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <article class="live-check-card">
+          <h3><i class="bi bi-lock me-2 panel-title-icon" aria-hidden="true"></i>HTTPS certificate</h3>
+          {% if result.live_checks.tls.status == "valid" %}
+            <span class="live-status live-ok">Verified</span>
+            <p>{{ result.live_checks.tls.version }} · Expires {{ result.live_checks.tls.expires_at }}</p>
+          {% elif result.live_checks.tls.status == "invalid" %}
+            <span class="live-status live-bad">Verification failed</span>
+            <p>{{ result.live_checks.tls.detail }}</p>
+          {% else %}
+            <span class="live-status live-unknown">{{ result.live_checks.tls.status|capitalize }}</span>
+            <p>{{ result.live_checks.tls.detail }}</p>
+          {% endif %}
+        </article>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <article class="live-check-card">
+          <h3><i class="bi bi-card-list me-2 panel-title-icon" aria-hidden="true"></i>Domain registration</h3>
+          {% if result.live_checks.registration.status == "available" %}
+            <span class="live-status live-unknown">RDAP data found</span>
+            {% if result.live_checks.registration.registrar %}<p>Registrar: {{ result.live_checks.registration.registrar }}</p>{% endif %}
+            {% if result.live_checks.registration.registered_at %}<p>Registered: {{ result.live_checks.registration.registered_at }}{% if result.live_checks.registration.registered_days_ago is not none %} ({{ result.live_checks.registration.registered_days_ago }} days ago){% endif %}</p>{% endif %}
+            {% if result.live_checks.registration.updated_at %}<p>Last updated: {{ result.live_checks.registration.updated_at }}</p>{% endif %}
+            {% if result.live_checks.registration.expires_at %}<p>Registration expires: {{ result.live_checks.registration.expires_at }}</p>{% endif %}
+            {% if result.live_checks.registration.statuses %}<p>Registry status: {{ result.live_checks.registration.statuses|join(", ") }}</p>{% endif %}
+          {% else %}
+            <span class="live-status live-unknown">{{ result.live_checks.registration.status|capitalize }}</span>
+            <p>{{ result.live_checks.registration.detail }}</p>
+          {% endif %}
+        </article>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <article class="live-check-card">
+          <h3><i class="bi bi-clipboard2-pulse me-2 panel-title-icon" aria-hidden="true"></i>Reputation (VirusTotal)</h3>
+          {% if result.live_checks.reputation.status == "available" %}
+            {% if result.live_checks.reputation.malicious or result.live_checks.reputation.suspicious %}
+              <span class="live-status live-bad">Reports found</span>
+            {% else %}
+              <span class="live-status live-ok">No detections reported</span>
+            {% endif %}
+            <p>{{ result.live_checks.reputation.malicious }} malicious · {{ result.live_checks.reputation.suspicious }} suspicious · {{ result.live_checks.reputation.harmless }} harmless</p>
+            {% if result.live_checks.reputation.last_analysis_date %}<p>Last report: {{ result.live_checks.reputation.last_analysis_date }}</p>{% endif %}
+          {% else %}
+            <span class="live-status live-unknown">{{ result.live_checks.reputation.status|replace("_", " ")|capitalize }}</span>
+            <p>{{ result.live_checks.reputation.detail }}</p>
+          {% endif %}
+          <p>Reputation results may be incomplete, incorrect, or out of date.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Threat databases</h2>
+    {% set answered = result.threat_feeds|selectattr('status', 'in', ['listed', 'not_listed'])|list %}
+    {% set optional = result.threat_feeds|rejectattr('status', 'in', ['listed', 'not_listed'])|list %}
+    <p class="muted">{{ answered|length }} of {{ result.threat_feeds|length }} databases answered. A match is a warning, not proof. No match is not proof of safety.</p>
+    {% if answered %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Database</th><th>Result</th><th>Category</th><th>What was sent</th></tr></thead>
+        <tbody>
+        {% for feed in answered %}
+          <tr>
+            <th scope="row">{% if feed.reference %}<a href="{{ feed.reference }}" target="_blank" rel="noopener noreferrer">{{ feed.provider }}</a>{% else %}{{ feed.provider }}{% endif %}</th>
+            <td><span class="live-status {% if feed.status == 'listed' %}live-bad{% else %}live-ok{% endif %}">{{ 'Listed' if feed.status == 'listed' else 'Not listed' }}</span>
+              {% if feed.match_type %}<span class="d-block small muted">{{ feed.match_type|replace("_", " ") }} match</span>{% endif %}</td>
+            <td>{{ feed.category or "—" }}</td>
+            <td><span class="small">{{ feed.data_sent }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty-state mb-0">No database answered for this address.</p>
+    {% endif %}
+    {% for feed in answered %}{% if feed.provider == "Google Safe Browsing" and feed.status == "listed" %}
+    <p class="small muted mt-3 mb-0"><strong>This product uses the Google Safe Browsing service. Google Safe Browsing is a trademark of Google LLC.</strong> Google Safe Browsing may not identify every unsafe website.</p>
+    {% endif %}{% endfor %}
+    {% if optional %}
+    <h3 class="check-heading mt-4">Not set up</h3>
+    <ul class="why-list">
+      {% for feed in optional %}
+      <li><strong>{{ feed.provider }}</strong>: {{ feed.detail or 'Not configured.' }}{% if feed.provider == 'Google Safe Browsing' %} Set <code>GOOGLE_SAFE_BROWSING_API_KEY</code> (free key).{% elif feed.provider == 'URLhaus' %} Set <code>URLHAUS_AUTH_KEY</code> (free key).{% elif feed.provider == 'PhishTank' %} Set <code>PHISHTANK_API_KEY</code>.{% elif feed.provider == 'VirusTotal' %} Set <code>VIRUSTOTAL_API_KEY</code>.{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  </details>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-lightbulb me-2 panel-title-icon" aria-hidden="true"></i>Suggested next steps</h2>
+    <ul class="recommendations">{% for item in result.recommendations %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="website-disclaimer mt-4">
+    <strong>Live lookup privacy note</strong>
+    <p class="mb-0">For live checks, the domain is sent to Cloudflare’s public DNS service and the relevant public RDAP registry; the checker also makes a standard HTTPS handshake on port 443. Configured VirusTotal lookups send the hostname; Safe Browsing and URLhaus receive a sanitized URL with the query omitted by default (set <code>EXTENSIONGUARD_FEED_SEND_QUERY=1</code> to opt in); PhishTank receives a sanitized URL including its query; credentials and fragments are removed. URLhaus may receive only the hostname when no full URL is available. OpenPhish downloads a public community feed and matches it locally. VirusTotal may add queried indicators to its dataset. Set <code>EXTENSIONGUARD_DISABLE_EXTERNAL=1</code> to disable external checks; valid cached results may still be used. For known shorteners only, the checker requests redirect headers from each public hop; it reads redirect headers from each public hop. <a href="{{ url_for('privacy') }}">More privacy details</a>.</p>
+  </div>
+  {% if result %}<button class="btn btn-outline-secondary btn-sm no-print" type="button" data-print><i class="bi bi-printer me-1" aria-hidden="true"></i>Save as PDF / print</button>{% endif %}
+  <a class="back-link no-print" href="{{ url_for('index') }}">← Back to dashboard</a>
+</section>
+{% endblock %}

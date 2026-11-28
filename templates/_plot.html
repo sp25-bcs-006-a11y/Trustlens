@@ -1,0 +1,34 @@
+{# Access (what it can do) against risk (how likely it is to hurt you).
+   Needs: plot_points = [{"access": 0-100, "risk": 0-100, "label": "A", "low": n, "high": n, "name": str}] #}
+<figure class="plot">
+  <svg class="plot-svg" viewBox="0 0 280 270" role="img" aria-labelledby="plotTitle plotDesc">
+    <title id="plotTitle">Access against risk</title>
+    <desc id="plotDesc">{% for pt in plot_points %}{{ pt.name or 'This extension' }}: access {{ pt.access }} of 100, risk {{ pt.risk }} of 100. {% endfor %}</desc>
+    <rect class="plot-band plot-band-low" x="40" y="181.6" width="228" height="62.4"/>
+    <rect class="plot-band plot-band-mid" x="40" y="119.2" width="228" height="62.4"/>
+    <rect class="plot-band plot-band-high" x="40" y="12" width="228" height="107.2"/>
+    <line class="plot-axis" x1="40" y1="244" x2="268" y2="244"/>
+    <line class="plot-axis" x1="40" y1="12" x2="40" y2="244"/>
+    <text class="plot-quad" x="46" y="26">Narrow, but suspicious</text>
+    <text class="plot-quad plot-quad-end" x="262" y="26">Broad and worrying</text>
+    <text class="plot-quad" x="46" y="237">Limited access</text>
+    <text class="plot-quad plot-quad-end" x="262" y="237">Broad, fits its purpose</text>
+    <text class="plot-tick" x="36" y="247" text-anchor="end">0</text>
+    <text class="plot-tick" x="36" y="16" text-anchor="end">100</text>
+    <text class="plot-tick" x="268" y="258" text-anchor="end">100</text>
+    <text class="plot-label" x="154" y="266" text-anchor="middle">Access: what it can do</text>
+    <text class="plot-label" x="12" y="128" text-anchor="middle" transform="rotate(-90 12 128)">Risk: how likely it is to hurt you</text>
+    {% for pt in plot_points %}
+      {% set cx = 40 + pt.access * 2.28 %}
+      {% set cy = 244 - pt.risk * 2.32 %}
+      {% if pt.high is defined and pt.low is defined and (pt.high - pt.low) >= 12 %}
+      <line class="plot-range" x1="{{ cx }}" y1="{{ 244 - pt.low * 2.32 }}" x2="{{ cx }}" y2="{{ 244 - pt.high * 2.32 }}"/>
+      <line class="plot-range-cap" x1="{{ cx - 5 }}" y1="{{ 244 - pt.low * 2.32 }}" x2="{{ cx + 5 }}" y2="{{ 244 - pt.low * 2.32 }}"/>
+      <line class="plot-range-cap" x1="{{ cx - 5 }}" y1="{{ 244 - pt.high * 2.32 }}" x2="{{ cx + 5 }}" y2="{{ 244 - pt.high * 2.32 }}"/>
+      {% endif %}
+      <circle class="plot-dot plot-dot-{{ loop.index }}" cx="{{ cx }}" cy="{{ cy }}" r="{{ 8 if pt.label else 6 }}"/>
+      {% if pt.label %}<text class="plot-dot-label" x="{{ cx }}" y="{{ cy + 3.5 }}" text-anchor="middle">{{ pt.label }}</text>{% endif %}
+    {% endfor %}
+  </svg>
+  {% if plot_caption %}<figcaption class="plot-caption">{{ plot_caption }}</figcaption>{% endif %}
+</figure>

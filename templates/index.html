@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}ExtensionGuard | Check before you trust{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="container home-hero-grid">
+    <div class="home-hero-copy">
+      <h1>Check before you trust.</h1>
+      <p class="home-lede">Paste a link, a domain or an email address. ExtensionGuard looks at what is really there and tells you what it found and what it could not check.</p>
+      <form class="hero-check" action="{{ url_for('check_everything') }}" method="get">
+        <input class="form-control form-control-lg" name="v" type="text" placeholder="https://example.com or name@example.com" aria-label="Link, domain or email address" autocomplete="off">
+        <button class="btn btn-primary btn-lg" type="submit">Check</button>
+      </form>
+      <ul class="home-facts">
+        <li>Extensions are read, never run.</li>
+        <li>Web pages are read, never executed.</li>
+        <li>Messages and passwords are not saved.</li>
+      </ul>
+    </div>
+    <figure class="specimen" aria-label="Example of a result">
+      <figcaption>Example result</figcaption>
+      <div class="specimen-sheet">
+        <div class="specimen-subject">paypa1-secure-login.top</div>
+        <div class="specimen-verdict">Likely unsafe. Do not enter any details.</div>
+        <div class="scale scale-high" role="img" aria-label="Risk position: high">
+          <span class="scale-track"><span class="scale-marker pos-88"></span></span>
+          <span class="scale-ends"><span>Low</span><span>Medium</span><span>High</span></span>
+        </div>
+        <ul class="specimen-reasons">
+          <li>Imitates a well-known payment brand</li>
+          <li>Registered a few days ago</li>
+          <li>Login form posts to a different site</li>
+        </ul>
+        <div class="specimen-foot">Not checked: page behaviour after login</div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section class="container home-section">
+  <div class="section-intro">
+    <h2>What it can check</h2>
+    <p class="muted">Six tools, one way of reporting: a plain verdict first, the evidence under it.</p>
+  </div>
+  <div class="tool-index">
+    <a class="tool-row" href="{{ url_for('website_analyzer') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-globe2"></i></span>
+      <span class="tool-name">Website<small>Link, server, threat lists, look-alikes and the page itself</small></span>
+      <span class="tool-go">Check a website</span>
+    </a>
+    <a class="tool-row" href="{{ url_for('analyze') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-puzzle"></i></span>
+      <span class="tool-name">Extension<small>Permissions, code and what the access is for</small></span>
+      <span class="tool-go">Analyze an extension</span>
+    </a>
+    <a class="tool-row" href="{{ url_for('store_reputation_page') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
+      <span class="tool-name">Store record<small>Users, ratings, publisher and recent changes</small></span>
+      <span class="tool-go">Check a listing</span>
+    </a>
+    <a class="tool-row" href="{{ url_for('email_analyzer') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-envelope-exclamation"></i></span>
+      <span class="tool-name">Suspicious email<small>Sender, authentication, pressure language and links</small></span>
+      <span class="tool-go">Analyze an email</span>
+    </a>
+    <a class="tool-row" href="{{ url_for('breach_checker_page') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-person-exclamation"></i></span>
+      <span class="tool-name">Data breaches<small>Which known leaks include your address, and what was exposed</small></span>
+      <span class="tool-go">Check an email</span>
+    </a>
+    <a class="tool-row" href="{{ url_for('password_checker') }}">
+      <span class="tool-icon" aria-hidden="true"><i class="bi bi-key"></i></span>
+      <span class="tool-name">Password<small>Strength, common patterns and breach lookup</small></span>
+      <span class="tool-go">Check a password</span>
+    </a>
+  </div>
+</section>
+
+<section class="container home-section home-reading">
+  <div class="section-intro">
+    <h2>How to read a report</h2>
+  </div>
+  <div class="reading-grid">
+    <div>
+      <h3>What was checked</h3>
+      <p>Every report lists the evidence it used, from permissions and page content to registration dates and threat lists.</p>
+    </div>
+    <div>
+      <h3>What was not</h3>
+      <p>Each result also says what could not be verified, and the confidence drops when evidence is missing.</p>
+    </div>
+    <div>
+      <h3>What to do next</h3>
+      <p>One plain action, such as avoid, check the publisher, or carry on. A low score is never a guarantee of safety.</p>
+    </div>
+  </div>
+  <p class="home-note">Website checks use public DNS and registration services. Reputation lookups are optional and listed under <a href="{{ url_for('privacy') }}">Privacy and lookups</a>. <a href="{{ url_for('dashboard') }}">Open the dashboard</a> to see your recent checks.</p>
+</section>
+{% endblock %}

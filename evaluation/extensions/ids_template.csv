@@ -1,0 +1,8 @@
+id,label,note
+# Benign examples: popular, long-lived extensions. VERIFY each id on the Chrome Web Store before relying on it.
+cjpalhdlnbpafiamejdnhcphjbkeiagm,benign,uBlock Origin
+nngceckbapebfimnlniiiahkandclblb,benign,Bitwarden
+eimadpbcbfnmbkopoojfekhnkhdbieeh,benign,Dark Reader
+fmkadmapgofadopljbjfkapdkoienihi,benign,React Developer Tools
+# Malicious examples: add ids from published security research on removed extensions.
+# Removed extensions cannot be downloaded from Google, so keep the packages you have in a folder and pass --crx-dir.

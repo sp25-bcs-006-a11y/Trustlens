@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Simple Notes Helper",
+  "description": "Capture and organize short notes with local settings and reminders.",
+  "version": "1.0.0",
+  "permissions": [
+    "storage",
+    "alarms"
+  ]
+}

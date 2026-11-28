@@ -1,0 +1,12 @@
+{
+ "manifest_version": 3,
+ "name": "Block Ads",
+ "description": "Blocks ads on web pages",
+ "permissions": [
+  "declarativeNetRequest",
+  "storage"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ]
+}

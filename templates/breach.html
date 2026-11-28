@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Email Breach Check | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Security workspace</a>
+<h1>Has your email been in a data breach?</h1>
+    <p>Look up an address in public breach records and see what kinds of data leaked. Only your own address, please.</p>
+    <div class="page-trust-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>The address is sent to {{ provider }} over HTTPS and is not stored here (a hashed copy of a successful answer is kept in memory for 24 hours). <a href="{{ url_for('privacy') }}">Privacy details</a></span></div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>
+  {% if email and not external_disabled %}
+  <div class="panel mb-4">
+    <h2 class="panel-title">Try from your browser instead</h2>
+    <p class="muted">If this server is blocked by the breach service, your own browser may still get through. It asks the service directly, then this page reads and shows the answer. Your address goes to XposedOrNot, as before.</p>
+    <form method="post" action="{{ url_for('breach_from_browser') }}" data-browser-breach>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="consent" value="on">
+      <input type="hidden" name="check_status" value="">
+      <input type="hidden" name="check_json" value="">
+      <input type="hidden" name="analytics_json" value="">
+      <button class="btn btn-outline-primary" type="submit"><i class="bi bi-browser-chrome me-2" aria-hidden="true"></i>Try from my browser</button>
+      <span class="small ms-2" data-browser-msg role="status"></span>
+    </form>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <div class="panel mb-4">
+    <form method="post" action="{{ url_for('breach_checker_page') }}" data-loading="Searching breaches…" data-steps="Asking the breach services|Combining the answers" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-bold" for="email">Email address</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+        <input class="form-control" id="email" name="email" type="email" maxlength="254" value="{{ email|default('') }}" placeholder="name@example.com" required {% if external_disabled %}disabled{% endif %}>
+        <button class="btn btn-primary" type="submit" {% if external_disabled %}disabled{% endif %}><span class="btn-label">Check</span></button>
+      </div>
+      <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" id="consent" name="consent" {% if external_disabled %}disabled{% endif %}>
+        <label class="form-check-label" for="consent">This is my own address, and I agree it is sent to {{ provider }} to search their breach records. (Try <code>anyone@demo.test</code> for sample data.)</label>
+      </div>
+      {% if external_disabled %}<p class="form-text">External lookups are disabled by the application configuration.</p>{% endif %}
+    </form>
+  </div>
+
+  <div class="panel mb-4">
+    <form method="post" action="{{ url_for('breach_diagnose') }}" data-loading="Testing services…" class="d-flex flex-wrap align-items-center gap-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-primary" type="submit" {% if external_disabled %}disabled{% endif %}><i class="bi bi-wifi me-2" aria-hidden="true"></i><span class="btn-label">Test connection to breach services</span></button>
+      <span class="small muted">Checks each service from this server with a dummy address and shows what it replied.</span>
+    </form>
+    {% if diagnosis %}
+    <ul class="list-unstyled mt-3 mb-0">
+      {% for d in diagnosis %}<li class="py-1 border-bottom">
+        <i class="bi {{ 'bi-check-circle-fill text-success' if d.ok else 'bi-exclamation-circle-fill text-warning' }} me-1" aria-hidden="true"></i>
+        <strong>{{ d.name }}</strong>: {{ d.verdict }}{% if d.status %} (HTTP {{ d.status }}{% if d.ms is not none %}, {{ d.ms }} ms{% endif %}){% endif %}
+        <div class="small muted">{{ d.message }}</div></li>{% endfor %}
+    </ul>
+    <p class="small muted mt-3 mb-0">If XposedOrNot shows a bot-check page, run a normal check: the result page will offer to add its answer from your browser.</p>
+    {% endif %}
+  </div>
+
+  {% if result %}
+  {% with v_tone=('unknown' if (result.partial and not result.found) else ('high' if result.risk_level == 'High' else 'medium') if result.found else 'low'),
+          v_title=(('Found in ' ~ result.count ~ ' known breach' ~ ('es' if result.count != 1 else '')) if result.found else ('Not found, but some services could not be checked.' if result.partial else 'Not found in known breaches.')),
+          v_text=('Change the passwords for the listed sites and turn on two-step verification.' if result.found else 'This does not prove it was never exposed. Keep using unique passwords.'),
+          v_pos=(result.score if not (result.partial and not result.found) else none), v_chip=('Checked with ' ~ result.checked_with ~ ' of ' ~ result.of ~ ' services') %}{% include "_verdict.html" %}{% endwith %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5">
+      <div class="score-card website-score-card h-100">
+        <div class="eyebrow">Breach exposure</div>
+        <div class="score-line"><span class="score-number" data-count-to="{{ result.score }}">{{ result.score }}</span><span class="score-outof">/ 100</span></div>
+        <span class="risk-badge risk-{{ result.risk_level|lower }}">{{ result.risk_level }} Risk</span>
+        <progress class="score-meter riskbar-{{ result.risk_level|lower }}" max="100" value="{{ result.score }}" aria-label="Breach exposure score">{{ result.score }}</progress>
+        <p class="score-caption">0–30 Low · 31–60 Medium · 61–100 High. Based on how many breaches and how sensitive the exposed data was.</p>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h2 class="panel-title">Result for {{ result.email_masked }}</h2>
+        {% if result.found %}
+          <p class="lookalike-verdict"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Found in {{ result.count }} breach{{ "es" if result.count != 1 }}</p>
+          <p class="muted">Exposed data types: {{ result.data_classes|join(", ") if result.data_classes else "not listed by the service" }}.</p>
+        {% else %}
+          <p class="lookalike-verdict lookalike-clear"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Not found in known breaches</p>
+          <p class="muted">{{ result.provider }} {{ "has" if result.checked_with == 1 else "have" }} no record of this address.{% if result.partial %} Some services could not be checked, so this is incomplete.{% endif %} That does not prove it was never exposed.</p>
+        {% endif %}
+        {% if result.demo %}<p class="small mb-2"><span class="data-chip">Demo data</span> Sample results for demonstrations, not real breaches.</p>{% endif %}
+        <p class="small muted mb-0">Checked with {{ result.checked_with }} of {{ result.of }} services{% if result.cached %} (saved answer from the last 24 hours){% endif %}. Not saved to history.</p>
+        <ul class="list-unstyled small mt-2 mb-0">
+          {% for p in result.providers %}<li>{% if p.ok %}<i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>{{ p.name }}: {{ p.count }} found{% else %}<i class="bi bi-exclamation-circle-fill text-warning me-1" aria-hidden="true"></i>{{ p.name }}: {{ p.error }}{% endif %}</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  {% if result.browser_fallback and email_for_fallback %}
+  <div class="panel mb-4">
+    <h2 class="panel-title">Add XposedOrNot from your browser</h2>
+    <p class="muted">XposedOrNot refuses this server with a bot-check page, so its results are missing. Your own browser can usually get through. One click adds them to this result.</p>
+    <form method="post" action="{{ url_for('breach_from_browser') }}" data-browser-breach>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="email" value="{{ email_for_fallback }}">
+      <input type="hidden" name="consent" value="on">
+      <input type="hidden" name="check_status" value="">
+      <input type="hidden" name="check_json" value="">
+      <input type="hidden" name="analytics_json" value="">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-browser-chrome me-2" aria-hidden="true"></i>Add results from my browser</button>
+      <span class="small ms-2" data-browser-msg role="status"></span>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if result.breaches %}
+  <div class="panel mb-4">
+    <h2 class="panel-title">Breaches</h2>
+    <div class="breach-list">
+      {% for b in result.breaches %}
+      <article class="website-finding">
+        <div class="finding-heading"><h3>{{ b.name }}{% if b.domain %} <small class="muted">{{ b.domain }}</small>{% endif %}</h3>
+          <span class="muted small">{% if b.corroborated %}<i class="bi bi-patch-check-fill me-1" title="Reported by {{ b.sources|join(' and ') }}" aria-hidden="true"></i>Confirmed by {{ b.sources|length }} services · {% else %}{{ b.sources|join(", ") }} · {% endif %}{{ b.date or "date unknown" }}{% if b.records %} · {{ "{:,}".format(b.records) }} accounts{% endif %}</span></div>
+        {% if b.description %}<p>{{ b.description }}</p>{% endif %}
+        {% if b.data_classes %}<p class="mb-0">{% for c in b.data_classes %}<span class="data-chip{% if 'password' in c|lower %} data-chip-danger{% endif %}">{{ c }}</span>{% endfor %}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <div class="d-flex justify-content-between align-items-center"><h2 class="panel-title mb-0">What to do</h2><button class="btn btn-sm btn-outline-primary d-print-none" type="button" data-print><i class="bi bi-printer me-1" aria-hidden="true"></i>Print</button></div>
+    <ul class="mb-0">{% for tip in result.recommendations %}<li>{{ tip }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

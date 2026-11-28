@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap dashboard">
+  <div class="page-heading">
+<h1>Your scan activity at a glance</h1>
+    <p>Explore recent local scan history by tool and time period. This dashboard summarizes recorded checks; it does not add new threat intelligence.</p>
+  </div>
+
+  {% if health %}
+  {% with v_tone=health.tone, v_title=health.title, v_text=('Of ' ~ health.total ~ ' rated checks in this period, ' ~ health.high ~ ' were High risk. Low counts fully, Medium half.'), v_chip='Health ' ~ health.pct ~ '%' %}{% include "_verdict.html" %}{% endwith %}
+  {% else %}
+  {% with v_tone='unknown', v_title='No checks recorded yet.', v_text='Run a check from Tools and your security health will appear here.' %}{% include "_verdict.html" %}{% endwith %}
+  {% endif %}
+
+  <div class="panel my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <form method="get" action="{{ url_for('dashboard') }}" class="d-flex flex-wrap align-items-end gap-2">
+        <div>
+          <label class="form-label fw-bold" for="dashboardTool">Tool</label>
+          <select class="form-select" id="dashboardTool" name="tool">
+            <option value="" {% if not tool %}selected{% endif %}>All tools</option>
+            <option value="extension" {% if tool == 'extension' %}selected{% endif %}>Extension</option>
+            <option value="website" {% if tool == 'website' %}selected{% endif %}>Website</option>
+            <option value="password" {% if tool == 'password' %}selected{% endif %}>Password</option>
+            <option value="email" {% if tool == 'email' %}selected{% endif %}>Email</option>
+            <option value="lookalike" {% if tool == 'lookalike' %}selected{% endif %}>Look-alike</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label fw-bold" for="dashboardDays">Period</label>
+          <select class="form-select" id="dashboardDays" name="days">
+            <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option>
+            <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+            <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{{ url_for('dashboard_export', tool=tool, days=days) }}">Export CSV</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('dashboard_pdf', tool=tool, days=days) }}">Download PDF</a>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="panel dashboard-stat">
+        <small>Scans in period</small>
+        <strong>{{ data.total }}</strong>
+        <span>{{ days }} days · {{ tool|capitalize if tool else "All tools" }}</span>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="panel dashboard-stat">
+        <small>Average score</small>
+        <strong>{{ "%.2f"|format(data.average_score) if data.average_score is not none else "N/A" }}</strong>
+        <span>Tool-specific scores are not directly comparable.</span>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="panel dashboard-stat">
+        <small>Active days</small>
+        <strong>{{ data.activity.values()|select("gt", 0)|list|length }}</strong>
+        <span>Days with at least one saved scan.</span>
+      </div>
+    </div>
+  </div>
+
+  {% if device_alerts %}
+  <div class="panel mt-4">
+    <h2 class="panel-title">Extension alerts from your devices</h2>
+    <ul class="alert-list">
+      {% for a in recent_device_alerts %}<li><span class="risk-badge risk-high">{{ a.event_type|replace("_", " ") }}</span><div><strong>{{ a.name }}</strong><small>{{ a.device_label }} · {{ a.created_at[:16]|replace("T", " ") }}</small><p>{{ a.detail }}</p></div></li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h2 class="panel-title">Scans by tool</h2>
+        <div class="dashboard-bars">
+        {% for name, count in data.by_tool.items() %}
+          <a class="dashboard-filter-link dashboard-bar-row" href="{{ url_for('history', tool=name) }}">
+            <span>{{ name|capitalize }}</span>
+            <progress value="{{ count }}" max="{{ tool_max }}" aria-label="{{ name|capitalize }} scans">{{ count }}</progress>
+            <strong>{{ count }}</strong>
+          </a>
+        {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h2 class="panel-title">Scans by risk level</h2>
+        <div class="dashboard-bars">
+        {% for level, count in data.by_risk_level.items() %}
+          <a class="dashboard-filter-link dashboard-bar-row" href="{{ url_for('history', risk_level=level) }}">
+            <span>{{ level }}</span>
+            <progress class="riskbar-{{ level|lower }}" value="{{ count }}" max="{{ risk_max }}" aria-label="{{ level }} risk scans">{{ count }}</progress>
+            <strong>{{ count }}</strong>
+          </a>
+        {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mt-4 dashboard-posture">
+    <h2 class="panel-title">Security posture</h2>
+    <p class="mb-1">
+      <strong>{{ data.high_risk_last_7_days }} High-risk result{{ "" if data.high_risk_last_7_days == 1 else "s" }} in the last 7 days</strong>
+      {% if tool %}for {{ tool|capitalize }} scans{% endif %}.
+    </p>
+    <p class="muted mb-0">
+      Most common finding among those High-risk results:
+      <strong>{{ data.posture_top_finding.title if data.posture_top_finding else "No finding recorded" }}</strong>
+      {% if data.posture_top_finding %}({{ data.posture_top_finding.count }} scan{{ "" if data.posture_top_finding.count == 1 else "s" }}){% endif %}.
+    </p>
+  </div>
+
+  <div class="panel mt-4 dashboard-critical-alerts">
+    <h2 class="panel-title">Critical alerts · last 7 days</h2>
+    <p class="muted">{{ data.critical_alert_count }} alert{{ "" if data.critical_alert_count == 1 else "s" }} from extension and email scans; this count is independent of the selected dashboard filters.</p>
+    {% if data.critical_alerts %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Date (UTC)</th><th>Tool</th><th>Subject</th><th>Host / item</th><th>Finding</th><th></th></tr></thead>
+          <tbody>
+          {% for alert in data.critical_alerts %}
+            <tr>
+              <td class="text-nowrap">{{ alert.created_at|stamp }}</td>
+              <td>{{ alert.tool|capitalize }}</td>
+              <td>{{ alert.subject }}</td>
+              <td><code>{{ alert.hostname }}</code></td>
+              <td>{{ alert.finding_title }}</td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('history_detail', scan_id=alert.scan_id) }}">View</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state mb-0">No critical feed matches were recorded for extension or email scans in the last seven days.</p>
+    {% endif %}
+  </div>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h2 class="panel-title">Top findings</h2>
+        {% if data.top_findings %}
+          <ol class="dashboard-finding-list">
+          {% for finding in data.top_findings %}
+            <li><span>{{ finding.title }}</span><strong>{{ finding.count }}</strong></li>
+          {% endfor %}
+          </ol>
+        {% else %}
+          <p class="empty-state mb-0">No finding titles are recorded for these filters.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h2 class="panel-title">Highest-risk scans</h2>
+        {% if data.highest_risk_scans %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead><tr><th>Tool</th><th>Subject</th><th>Score</th><th></th></tr></thead>
+              <tbody>
+              {% for scan in data.highest_risk_scans %}
+                <tr>
+                  <td>{{ scan.tool|capitalize }}</td>
+                  <td>{{ scan.subject }}</td>
+                  <td><span class="risk-badge risk-{{ scan.risk_level|lower }}">{{ scan.score }}/100</span></td>
+                  <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('history_detail', scan_id=scan.id) }}">View</a></td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty-state mb-0">No scans match these filters.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="panel-title mb-1">Daily scan activity</h2>
+        <p class="muted mb-0">Counts are shown in UTC for the selected period.</p>
+      </div>
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('history', tool=tool) }}">Open scan history</a>
+    </div>
+    <div class="table-responsive mt-3">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Date (UTC)</th><th>Activity</th><th>Scans</th></tr></thead>
+        <tbody>
+        {% for day, count in data.activity.items() %}
+          <tr>
+            <td>{{ day }}</td>
+            <td><progress value="{{ count }}" max="{{ activity_max }}" aria-label="{{ count }} scans on {{ day }}">{{ count }}</progress></td>
+            <td>{{ count }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Recent scans</h2>
+    {% if data.recent_scans %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Date (UTC)</th><th>Tool</th><th>Subject</th><th>Score</th><th>Level</th><th></th></tr></thead>
+          <tbody>
+          {% for scan in data.recent_scans %}
+            <tr>
+              <td class="text-nowrap">{{ scan.created_at|stamp }}</td>
+              <td>{{ scan.tool|capitalize }}</td>
+              <td>{{ scan.subject }}</td>
+              <td>{{ scan.score }}/100</td>
+              <td><span class="risk-badge risk-{{ scan.risk_level|lower }}">{{ scan.risk_level }}</span></td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('history_detail', scan_id=scan.id) }}">View</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state mb-0">No scans match these filters. Run a tool and its compact summary will appear here.</p>
+    {% endif %}
+  </div>
+
+  <div class="website-disclaimer mt-4">
+    <strong>How to read these summaries</strong>
+    <p class="mb-0">Scores have different meanings across tools and should not be compared as a common probability. The posture card counts High-risk scans from the last seven days and names the most frequent recorded finding among those scans; other finding counts and ranked lists use the selected tool and period. Critical alerts count only threat-feed matches from extension-referenced domains or email links/attachment hashes; that alert panel always covers the last seven days, regardless of the selected dashboard filters. Email messages, full URLs, passwords, and attachment hashes are never included in these dashboard summaries.</p>
+  </div>
+</section>
+{% endblock %}

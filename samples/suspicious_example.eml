@@ -1,0 +1,18 @@
+From: Example Brand Support <alerts@sender.example.invalid>
+Reply-To: account-recovery@external.example.invalid
+Authentication-Results: mx.example.invalid; spf=fail; dkim=none; dmarc=fail
+Subject: URGENT: Verify your account
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="extensionguard-example"
+
+--extensionguard-example
+Content-Type: text/plain; charset=utf-8
+
+Your account needs attention. Enter your password at:
+https://example-brand-login.example.invalid/verify-account?sample=only
+--extensionguard-example
+Content-Type: text/html; charset=utf-8
+
+<p>Your account needs attention.</p>
+<a href="https://example-brand-login.example.invalid/verify-account?sample=only">https://example.com</a>
+--extensionguard-example--

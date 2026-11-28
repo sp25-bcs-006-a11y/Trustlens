@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Scan Details | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  {% if not scan %}
+    <div class="page-heading"><h1>History entry not found</h1><a href="{{ url_for('history') }}">Back to history</a></div>
+  {% else %}
+    <div class="page-heading">
+      <a class="back-link page-back-link" href="{{ url_for('history') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Scan history</a>
+<h1>{{ scan.subject }}</h1>
+      <p>{{ scan.created_at|stamp }} · Score {{ scan.score }}/100 · <span class="risk-badge risk-{{ scan.risk_level|lower }}">{{ scan.risk_level }}</span></p>
+    </div>
+    <div class="panel">
+      <h2 class="panel-title">Stored summary</h2>
+      {% if scan.summary.combined_score is defined %}
+        <p>Combined verdict: <strong>{{ scan.summary.combined_score }}/100 · {{ scan.summary.combined_risk_level }}</strong></p>
+      {% endif %}
+      {% if scan.summary.counts %}
+        <ul>{% for key, value in scan.summary.counts.items() %}<li>{{ key|replace('_', ' ')|capitalize }}: {{ value }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if scan.summary.top_findings %}
+        <h3 class="h6">Top findings</h3>
+        <ul>{% for finding in scan.summary.top_findings %}<li>{{ finding }}</li>{% endfor %}</ul>
+      {% else %}<p>No findings were recorded.</p>{% endif %}
+      {% if scan.summary.critical_alerts %}
+        <h3 class="h6">Critical alerts</h3>
+        <ul>{% for alert in scan.summary.critical_alerts %}<li><strong>{{ alert.hostname }}</strong> — {{ alert.finding_title }}</li>{% endfor %}</ul>
+      {% endif %}
+      <p class="muted mb-0">No uploaded manifest, query parameters, URL credentials, or fragments are included in scan history.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

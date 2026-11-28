@@ -1,0 +1,81 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ExtensionGuard | Security Workspace{% endblock %}</title>
+  <meta name="theme-color" content="#f6f4f9">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg app-nav">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('index') }}" aria-label="ExtensionGuard home">
+      <span class="brand-mark" aria-hidden="true"><i class="bi bi-shield-lock-fill"></i></span>
+      <span class="brand-copy">ExtensionGuard</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+            aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    {% set tool_endpoints = ['analyze', 'website_analyzer', 'email_analyzer', 'password_checker'] %}
+    <div class="collapse navbar-collapse" id="mainNav">
+      <div class="navbar-nav ms-auto align-items-lg-center gap-1">
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle{% if request.endpoint in tool_endpoints %} active{% endif %}" href="#"
+             role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-grid me-1" aria-hidden="true"></i>Tools</a>
+          <ul class="dropdown-menu dropdown-menu-end nav-menu">
+            <li><a class="dropdown-item" href="{{ url_for('analyze') }}"><i class="bi bi-puzzle" aria-hidden="true"></i><span>Extension analyzer<small>Permissions &amp; manifest</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('compare_extensions') }}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Compare extensions<small>Two side by side</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('website_analyzer') }}"><i class="bi bi-globe2" aria-hidden="true"></i><span>Website checker<small>URL signals &amp; threat feeds</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('store_reputation_page') }}"><i class="bi bi-shop" aria-hidden="true"></i><span>Store reputation<small>Users, updates, publisher</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('email_analyzer') }}"><i class="bi bi-envelope-exclamation" aria-hidden="true"></i><span>Email analyzer<small>Phishing signals</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('breach_checker_page') }}"><i class="bi bi-person-exclamation" aria-hidden="true"></i><span>Email breach check<small>Am I pwned?</small></span></a></li>
+            <li><a class="dropdown-item" href="{{ url_for('password_checker') }}"><i class="bi bi-key" aria-hidden="true"></i><span>Password checker<small>Strength &amp; breaches</small></span></a></li>
+          </ul>
+        </div>
+        <a class="nav-link{% if request.endpoint in ['dashboard', 'dashboard_export', 'dashboard_pdf'] %} active{% endif %}"
+           {% if request.endpoint in ['dashboard', 'dashboard_export', 'dashboard_pdf'] %}aria-current="page"{% endif %}
+           href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-link{% if request.endpoint in ['history', 'history_detail'] %} active{% endif %}"
+           {% if request.endpoint in ['history', 'history_detail'] %}aria-current="page"{% endif %}
+           href="{{ url_for('history') }}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>History</a>
+        {% if current_user %}
+        <div class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle{% if request.endpoint and request.endpoint.startswith('admin.') %} active{% endif %}" href="#"
+             role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ current_user.username }}</a>
+          <ul class="dropdown-menu dropdown-menu-end nav-menu">
+            {% if current_user.role == 'admin' %}
+            <li><a class="dropdown-item" href="{{ url_for('admin.admin_home') }}"><i class="bi bi-sliders" aria-hidden="true"></i><span>Admin<small>Lists, users, devices, audit</small></span></a></li>
+            {% endif %}
+            <li><a class="dropdown-item" href="{{ url_for('admin.change_password') }}"><i class="bi bi-key" aria-hidden="true"></i><span>Change password</span></a></li>
+            <li>
+              <form method="post" action="{{ url_for('admin.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Sign out</span></button>
+              </form>
+            </li>
+          </ul>
+        </div>
+        {% else %}
+        <a class="nav-link nav-signin{% if request.endpoint == 'admin.login' %} active{% endif %}" href="{{ url_for('admin.login') }}"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Sign in</a>
+        {% endif %}
+        <button class="nav-link theme-toggle" type="button" data-theme-toggle aria-label="Switch light or dark theme"><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </div>
+</nav>
+<main>{% block content %}{% endblock %}</main>
+<footer class="app-footer">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><strong>ExtensionGuard</strong> · Browser security analysis</span>
+    <span>Signals and heuristics support review; they are not a guarantee of safety. <a href="{{ url_for('privacy') }}">Privacy &amp; lookups</a></span>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

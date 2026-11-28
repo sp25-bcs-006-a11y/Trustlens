@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Check anything | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap narrow-wrap">
+  <div class="page-heading text-center">
+    <h1>Check anything</h1>
+    <p>Paste a link, a domain or an email address. We pick the right checks.</p>
+  </div>
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <div class="panel">
+    <form action="{{ url_for('check_everything') }}" method="post" data-loading="Checking…" data-steps="Working out what it is|Running the checks|Writing the verdict">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="input-group input-group-lg website-input-group">
+        <input class="form-control" id="value" name="value" type="text" value="{{ value|default('') }}"
+               placeholder="https://example.com or name@example.com" autocomplete="off" required aria-label="Link, domain or email">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-search me-2" aria-hidden="true"></i>Check</button>
+      </div>
+      <div class="form-check mt-3 {% if not need_consent %}consent-quiet{% endif %}">
+        <input class="form-check-input" type="checkbox" id="consent" name="consent" value="1">
+        <label class="form-check-label" for="consent">If I enter an email address, it may be sent to a breach-lookup service to see if it appears in known data leaks.</label>
+      </div>
+    </form>
+    <div class="quick-picks mt-3">
+      <span class="form-text">Try:</span>
+      <a href="{{ url_for('check_everything') }}" data-fill="#value" data-value="paypa1-secure-login.top">a fake login link</a>
+      <a href="{{ url_for('check_everything') }}" data-fill="#value" data-value="https://www.wikipedia.org">a well-known site</a>
+    </div>
+  </div>
+  <div class="row g-3 mt-2 more-tools">
+    <div class="col-sm-6"><a class="more-tool" href="{{ url_for('analyze') }}"><i class="bi bi-puzzle" aria-hidden="true"></i><span><strong>Extension</strong><small>Permissions, code, store record</small></span></a></div>
+    <div class="col-sm-6"><a class="more-tool" href="{{ url_for('email_analyzer') }}"><i class="bi bi-envelope-exclamation" aria-hidden="true"></i><span><strong>Suspicious email</strong><small>Paste the message or .eml</small></span></a></div>
+    <div class="col-sm-6"><a class="more-tool" href="{{ url_for('password_checker') }}"><i class="bi bi-key" aria-hidden="true"></i><span><strong>Password</strong><small>Strength and known leaks</small></span></a></div>
+    <div class="col-sm-6"><a class="more-tool" href="{{ url_for('store_reputation_page') }}"><i class="bi bi-shop" aria-hidden="true"></i><span><strong>Store record</strong><small>Users, ratings, publisher</small></span></a></div>
+  </div>
+</section>
+{% endblock %}

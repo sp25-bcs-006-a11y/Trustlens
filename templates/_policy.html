@@ -1,0 +1,11 @@
+{% if result.policy %}
+<div class="alert {{ 'alert-danger' if result.policy.action == 'block' else 'alert-success' }} risk-summary-alert mt-4 policy-banner" role="status">
+  <i class="bi {{ 'bi-slash-circle-fill' if result.policy.action == 'block' else 'bi-patch-check-fill' }} me-2" aria-hidden="true"></i>
+  {% if result.policy.action == 'block' %}
+    <strong>Blocked by policy.</strong> "{{ result.policy.value }}" is on the block list{% if result.policy.reason %}: {{ result.policy.reason }}{% endif %}.
+  {% else %}
+    <strong>Allowed by policy.</strong> "{{ result.policy.value }}" is on the allow list{% if result.policy.reason %}: {{ result.policy.reason }}{% endif %}.
+    {% if result.policy_allow_overridden_by_feed %}A threat-feed listing still applies, so the score was not lowered.{% else %}The heuristic score was capped at 30; this records an administrator decision and is not a safety guarantee.{% endif %}
+  {% endif %}
+</div>
+{% endif %}

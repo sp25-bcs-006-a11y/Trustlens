@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Allow & block lists | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+<h1>Allow &amp; block lists</h1>
+    <p>A <strong>block</strong> forces a High result. An <strong>allow</strong> lowers heuristic scores to Low but never hides a threat-feed listing.</p>
+  </div>
+  {% include "_admin_nav.html" %}
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="alert alert-success" role="status">{{ notice }}</div>{% endif %}
+
+  <div class="panel mb-4">
+    <h2 class="panel-title">Add an entry</h2>
+    <form method="post" action="{{ url_for('admin.admin_lists_add') }}" class="row g-3 align-items-end" data-loading="Adding…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-2"><label class="form-label fw-bold" for="kind">Type</label>
+        <select class="form-select" id="kind" name="kind"><option value="domain">Domain</option><option value="extension">Extension</option></select></div>
+      <div class="col-md-4"><label class="form-label fw-bold" for="value">Domain, extension ID or exact name</label>
+        <input class="form-control" id="value" name="value" required maxlength="200" placeholder="example.com"></div>
+      <div class="col-md-2"><label class="form-label fw-bold" for="action">Action</label>
+        <select class="form-select" id="action" name="action"><option value="block">Block</option><option value="allow">Allow</option></select></div>
+      <div class="col-md-4"><label class="form-label fw-bold" for="expires_at">Expires <span class="text-secondary">(optional)</span></label>
+        <input class="form-control" id="expires_at" name="expires_at" type="date"></div>
+      <div class="col-md-8"><label class="form-label fw-bold" for="reason">Reason <span class="text-secondary">(optional)</span></label>
+        <input class="form-control" id="reason" name="reason" maxlength="300" placeholder="Why is this listed?"></div>
+      <div class="col-md-4 d-flex flex-column gap-2">
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="confirm_shared" name="confirm_shared"><label class="form-check-label small" for="confirm_shared">I understand listing a shared host (for example sites.google.com) affects every site on it</label></div>
+        <button class="btn btn-primary" type="submit"><span class="btn-label">Add entry</span></button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+      <form method="get" class="d-flex flex-wrap gap-2">
+        <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search entries" aria-label="Search entries">
+        <select class="form-select" name="kind" aria-label="Filter by type"><option value="">All types</option><option value="domain" {{ 'selected' if kind == 'domain' }}>Domains</option><option value="extension" {{ 'selected' if kind == 'extension' }}>Extensions</option></select>
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{{ url_for('admin.admin_lists_export') }}"><i class="bi bi-download me-1" aria-hidden="true"></i>Export CSV</a>
+        <form method="post" action="{{ url_for('admin.admin_lists_import') }}" enctype="multipart/form-data" class="d-flex gap-2" data-loading="Importing…">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="form-control" type="file" name="csv_file" accept=".csv" aria-label="CSV file to import" required>
+          <button class="btn btn-outline-primary" type="submit"><span class="btn-label">Import</span></button>
+        </form>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Type</th><th>Value</th><th>Action</th><th>Reason</th><th>Added by</th><th>Expires</th><th></th></tr></thead>
+        <tbody>
+        {% for e in entries %}
+          <tr class="{{ 'row-muted' if e.expired }}">
+            <td>{{ e.kind|capitalize }}</td>
+            <td><code>{{ e.value }}</code></td>
+            <td><span class="risk-badge {{ 'risk-high' if e.action == 'block' else 'risk-low' }}">{{ e.action|capitalize }}</span>{% if e.expired %} <small class="muted">expired</small>{% endif %}</td>
+            <td class="muted">{{ e.reason or "—" }}</td>
+            <td>{{ e.created_by }}</td>
+            <td>{{ e.expires_at[:10] if e.expires_at else "Never" }}</td>
+            <td class="text-nowrap">
+              <form class="d-inline" method="post" action="{{ url_for('admin.admin_lists_update', entry_id=e.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="{{ 'allow' if e.action == 'block' else 'block' }}">
+                <input type="hidden" name="reason" value="{{ e.reason }}">
+                <button class="btn btn-sm btn-outline-primary" type="submit">Make {{ 'allow' if e.action == 'block' else 'block' }}</button>
+              </form>
+              <form class="d-inline" method="post" action="{{ url_for('admin.admin_lists_delete', entry_id=e.id) }}" data-confirm="Delete this entry?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No entries yet. Add a domain or extension above.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="form-text mb-0">CSV columns: kind, value, action, reason, expires_at. Up to 5,000 rows; invalid rows reject the whole file.</p>
+  </div>
+</section>
+{% endblock %}

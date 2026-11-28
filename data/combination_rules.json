@@ -1,0 +1,81 @@
+[
+  {
+    "id": "sensitive_data_broad_hosts",
+    "title": "Sensitive data access combined with broad website access",
+    "permissions": ["cookies", "history", "clipboardRead", "identity.email"],
+    "requires_broad_host": true,
+    "points": 15,
+    "severity": "High",
+    "description": "Sensitive browser or account data access is paired with broad host permissions.",
+    "mitre_tag": "T1539",
+    "mitre_name": "Steal Web Session Cookie"
+  },
+  {
+    "id": "script_injection_broad_hosts",
+    "title": "Script injection combined with broad website access",
+    "permissions": ["scripting"],
+    "requires_broad_host": true,
+    "points": 10,
+    "severity": "High",
+    "description": "The extension can inject scripts on a broad set of websites.",
+    "mitre_tag": "T1059.007",
+    "mitre_name": "JavaScript"
+  },
+  {
+    "id": "network_control_broad_hosts",
+    "title": "Network control combined with broad website access",
+    "permissions": ["webRequest", "webRequestBlocking", "proxy", "declarativeNetRequestWithHostAccess"],
+    "requires_broad_host": true,
+    "points": 10,
+    "severity": "High",
+    "description": "Network observation or modification is paired with broad host access.",
+    "mitre_tag": "T1557",
+    "mitre_name": "Adversary-in-the-Middle"
+  },
+  {
+    "id": "debugger_management",
+    "title": "Debugging combined with extension management",
+    "permissions": ["debugger", "management"],
+    "all_permissions": true,
+    "requires_broad_host": false,
+    "points": 10,
+    "severity": "High",
+    "description": "The extension combines powerful debugging access with the ability to inspect or manage other extensions.",
+    "mitre_tag": "T1176",
+    "mitre_name": "Browser Extensions"
+  },
+  {
+    "id": "history_identity_broad_hosts",
+    "title": "History and identity profiling",
+    "permissions": ["history", "tabs"],
+    "requires_broad_host": true,
+    "points": 12,
+    "severity": "High",
+    "description": "Browsing history and tab details are available alongside broad website access.",
+    "mitre_tag": "T1589",
+    "mitre_name": "Gather Victim Identity Information"
+  },
+  {
+    "id": "screen_clipboard_capture",
+    "title": "Screen or clipboard capture with broad website access",
+    "permissions": ["tabCapture", "desktopCapture", "pageCapture", "clipboardRead"],
+    "requires_broad_host": true,
+    "points": 12,
+    "severity": "High",
+    "description": "Capture or clipboard-reading capabilities accompany broad access to websites.",
+    "mitre_tag": "T1113",
+    "mitre_name": "Screen Capture"
+  },
+  {
+    "id": "silent_downloader",
+    "title": "Silent downloader capability",
+    "permissions": ["downloads", "nativeMessaging"],
+    "requires_broad_host": true,
+    "all_permissions": true,
+    "points": 15,
+    "severity": "High",
+    "description": "Download management and native application messaging are combined with broad website access.",
+    "mitre_tag": "T1105",
+    "mitre_name": "Ingress Tool Transfer"
+  }
+]

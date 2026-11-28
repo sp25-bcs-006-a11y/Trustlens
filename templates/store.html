@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Store Reputation | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Extension analyzer</a>
+<h1>Is this extension looked after?</h1>
+    <p>Abandoned or sold extensions are a common way attackers reach users. Check an extension's users, last update and publisher.</p>
+    <div class="page-trust-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Only the extension ID is sent to the Chrome Web Store. Results are cached for 24 hours and not added to history.</span></div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="panel mb-4">
+    <form method="post" action="{{ url_for('store_reputation_page') }}" data-loading="Looking up…" data-steps="Asking the Web Store|Checking publisher and updates|Weighing the record" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-bold" for="extension">Extension ID or Chrome Web Store link</label>
+      <div class="input-group">
+        <input class="form-control" id="extension" name="extension" value="{{ extension|default('') }}" placeholder="cjpalhdlnbpafiamejdnhcphjbkeiagm" maxlength="200" required>
+        <button class="btn btn-primary" type="submit" name="mode" value="live" {% if external_disabled %}disabled{% endif %}><span class="btn-label">Look up</span></button>
+      </div>
+      {% if external_disabled %}<p class="form-text">External lookups are disabled, so use the manual option.</p>{% endif %}
+      <p class="form-text">Find the ID on <code>chrome://extensions</code> (turn on Developer mode) or at the end of the store link.</p>
+
+      <details class="form-details" {% if show_manual or external_disabled %}open{% endif %}>
+        <summary>Type the details in by hand</summary>
+        <p class="form-text mt-2">Useful if the lookup is unavailable. Copy the values from the extension's store page.</p>
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label" for="m_users">Users</label><input class="form-control" id="m_users" name="users" placeholder="e.g. 8,000 or 2M"></div>
+          <div class="col-md-4"><label class="form-label" for="m_updated">Last updated</label><input class="form-control" id="m_updated" name="updated" type="date"></div>
+          <div class="col-md-4"><label class="form-label" for="m_publisher">Publisher</label><input class="form-control" id="m_publisher" name="publisher" maxlength="120"></div>
+          <div class="col-md-4"><label class="form-label" for="m_rating">Rating (0–5)</label><input class="form-control" id="m_rating" name="rating" inputmode="decimal"></div>
+          <div class="col-md-4"><label class="form-label" for="m_rc">Number of ratings</label><input class="form-control" id="m_rc" name="rating_count" inputmode="numeric"></div>
+          <div class="col-md-4"><label class="form-label" for="m_name">Name (optional)</label><input class="form-control" id="m_name" name="name" maxlength="120"></div>
+        </div>
+        <button class="btn btn-outline-primary mt-3" type="submit" name="mode" value="manual">Score these details</button>
+      </details>
+    </form>
+  </div>
+
+  {% if result %}
+  {% with v_tone=('unknown' if not result.found else result.risk_level|lower),
+          v_title=('No store listing was found.' if not result.found else {'High': 'This extension has worrying store signals.', 'Medium': 'This extension has some store signals worth checking.', 'Low': 'The store record looks established.'}[result.risk_level]),
+          v_text=('It may be removed, new, or the ID is wrong. Treat it as unverified.' if not result.found else 'Users, ratings, publisher and update history are only part of the picture. Also check its permissions.'),
+          v_chip='Score ' ~ result.score ~ '/100', v_pos=(result.score if result.found else none) %}{% include "_verdict.html" %}{% endwith %}
+  {% include "_policy.html" %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5">
+      <div class="score-card website-score-card h-100">
+        <div class="eyebrow">Trust &amp; upkeep</div>
+        <div class="score-line"><span class="score-number" data-count-to="{{ result.score }}">{{ result.score }}</span><span class="score-outof">/ 100</span></div>
+        <span class="risk-badge risk-{{ result.risk_level|lower }}">{{ result.risk_level }} Risk</span>
+        <progress class="score-meter riskbar-{{ result.risk_level|lower }}" max="100" value="{{ result.score }}" aria-label="Store reputation score">{{ result.score }}</progress>
+        <p class="score-caption">Higher means more reason to look closer. This measures upkeep and trust, not malware.</p>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h2 class="panel-title">{{ result.profile.name or "Extension " ~ result.extension_id[:8] ~ "…" }}</h2>
+        {% if not result.found %}
+          <p class="lookalike-verdict"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>No store listing found</p>
+        {% else %}
+        <dl class="fact-grid">
+          <div><dt>Users</dt><dd>{{ "{:,}".format(result.profile.users) if result.profile.users is not none else "unknown" }}</dd></div>
+          <div><dt>Last updated</dt><dd>{{ result.profile.updated or "unknown" }}</dd></div>
+          <div><dt>Publisher</dt><dd>{{ result.profile.publisher or "unknown" }}</dd></div>
+          <div><dt>Rating</dt><dd>{{ result.profile.rating if result.profile.rating is not none else "unknown" }}{% if result.profile.rating_count %} <small class="muted">({{ "{:,}".format(result.profile.rating_count) }})</small>{% endif %}</dd></div>
+        </dl>
+        {% for g in result.good %}<span class="data-chip">{{ g }}</span>{% endfor %}
+        {% endif %}
+        <p class="small muted mb-0 mt-2">Source: {{ "values you typed in" if result.source == "manual" else "Chrome Web Store listing" }}.{% if result.source != "manual" %}{% for n in result.notes %} {{ n }}{% endfor %}{% endif %}</p>
+      </div>
+    </div>
+  </div>
+  {% if result.findings %}
+  <div class="panel">
+    <h2 class="panel-title">Things worth a closer look</h2>
+    <div class="website-findings">
+      {% for f in result.findings %}
+      <article class="website-finding"><div class="finding-heading"><h3>{{ f.title }}</h3><span class="risk-badge risk-{{ f.severity|lower }}">{{ f.severity }}</span></div><p class="mb-0">{{ f.text }}</p></article>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="panel"><p class="lookalike-verdict lookalike-clear mb-1"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Nothing concerning</p><p class="muted mb-0">The extension looks actively maintained. This does not prove it is safe; also review its permissions.</p></div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

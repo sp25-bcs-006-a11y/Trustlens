@@ -1,0 +1,5 @@
+name,label,manifest,purpose
+Block Ads (EXAMPLE, replace),safe,adblock.json,ad_blocker
+Sticky Notes (EXAMPLE, replace),safe,notes.json,
+Tab Helper (EXAMPLE, replace),safe,tabhelper.json,
+Free Coupons (EXAMPLE, replace),unsafe,coupons.json,

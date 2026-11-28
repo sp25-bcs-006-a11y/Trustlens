@@ -1,0 +1,38 @@
+[subject]
+account suspended
+act now
+action required
+confirm identity
+immediately
+invoice attached
+locked
+overdue
+password expires
+prize
+refund
+suspended
+unusual sign-in
+urgent
+verify your account
+within 24 hours
+wire transfer
+
+[body]
+account suspended
+act now
+confirm your password
+confirm identity
+enter your password
+gift card
+invoice attached
+payment details
+prize
+refund
+suspended
+unusual sign-in
+verify your account
+wire transfer
+within 24 hours
+
+greeting: dear customer
+greeting: dear user

@@ -1,0 +1,14 @@
+From: PayPal Support <alert@sender.example.invalid>
+Return-Path: <bounce@other.example.invalid>
+Reply-To: <account@external.example.invalid>
+Date: Tue, 20 Jan 2026 10:00:00 +0000
+Message-ID: <notice-20260120@sender.example.invalid>
+Authentication-Results: mx.example.invalid; spf=fail; dkim=none; dmarc=fail
+Subject: Account suspended - act now
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Dear customer,
+
+We noticed an unusual sign-in. Confirm identity within 24 hours by visiting
+https://paypal-security.example.invalid/login

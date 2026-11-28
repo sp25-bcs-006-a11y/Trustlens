@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Analysis Results | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="results-top">
+    <div><a class="back-link page-back-link" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Extension review</a><h1>Extension permission report</h1><p class="muted mb-0">A closer look at requested access</p>
+      <p class="report-ref"><span>Reference <strong>{{ (result.name ~ result.analyzed_at)|reference }}</strong></span><span>Checked {{ result.analyzed_at }}</span></p></div>
+    <div class="d-flex flex-wrap gap-2">
+      <form action="{{ url_for('download_report') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="manifest_json" value="{{ result.source_manifest|tojson|forceescape }}">
+        <input type="hidden" name="purpose_profile" value="{{ result.purpose.id if result.purpose.source == 'declared' else 'auto' }}">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-download me-2" aria-hidden="true"></i>Save PDF report</button>
+      </form>
+      <a class="btn btn-outline-primary" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Review another</a>
+    </div>
+  </div>
+  {% set A = result.assessment %}
+  {% with v_tone=('unknown' if A.unknown_state else result.risk_level|lower), v_title=A.headline, v_text=A.action, v_chip='Confidence: ' ~ A.confidence, v_pos=result.score, v_low=A.range.low, v_high=A.range.high, v_range_note=('Plausible range ' ~ A.range.low ~ '–' ~ A.range.high ~ '. ' ~ A.range.reasons[0] if A.range.wide and A.range.reasons else None) %}{% include "_verdict.html" %}{% endwith %}
+  <div class="row g-4 mt-1">
+    <div class="col-lg-5 risk-col">
+      <div class="score-card">
+        <span class="eyebrow">Risk assessment</span>
+        <div class="score-line"><span class="score-number">{{ result.score }}</span><span class="score-outof">/ 100 risk</span></div>
+        <span class="risk-badge risk-{{ result.risk_level|lower }}">{{ result.risk_level }} Risk</span>
+        <progress class="score-meter riskbar-{{ result.risk_level|lower }}" value="{{ result.score }}" max="100" aria-label="Risk score">{{ result.score }}</progress>
+        <p class="score-caption">0–30 Low · 31–60 Medium · 61–100 High</p>
+        <ul class="score-breakdown-list">
+          <li>Access level: <strong>{{ A.access.label }}</strong> ({{ A.access.score }}/100). What it <em>can</em> do, from permissions alone.</li>
+          <li>Risk: <strong>{{ result.score }}</strong>. How likely it is to hurt you, after matching access to purpose and adding evidence.</li>
+          <li>Confidence: <strong>{{ A.confidence }}</strong> · purpose: {{ result.purpose.label }}</li>
+          {% if A.floor_reason %}<li>Minimum applied: {{ A.floor_reason }}</li>{% endif %}
+          {% if result.domain_checks %}<li>Highest referenced-domain score: {{ result.domain_score }}</li>{% endif %}
+        </ul>
+      </div>
+      {% if A.drivers %}
+      <div class="panel mt-3">
+        <h2 class="panel-title">What moved the risk</h2>
+        <ul class="driver-list">
+          {% for d in A.drivers %}
+          <li class="driver {{ 'driver-risk' if d.points > 0 else 'driver-good' }}">
+            <span class="driver-pts" aria-hidden="true">{{ '+' ~ d.points if d.points > 0 else '\u2212' ~ (d.points|abs) }}</span>
+            <span class="driver-text"><span class="visually-hidden">{{ 'Raises risk by' if d.points > 0 else 'Lowers risk by' }} {{ d.points|abs }}: </span>{{ d.text }}</span>
+          </li>
+          {% endfor %}
+          <li class="driver driver-total">
+            <span class="driver-pts">{{ result.score }}</span>
+            <span class="driver-text">Risk after caps and minimums</span>
+          </li>
+        </ul>
+        <p class="form-text mb-0 mt-2">Caps and minimums apply after the adjustments.</p>
+      </div>
+      {% endif %}
+      {% if A.unverified %}
+      <div class="panel mt-3">
+        <h2 class="panel-title">What we could not verify</h2>
+        <ul class="mb-0 small">{% for u in A.unverified %}<li>{{ u }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-lg-7">
+      <div class="panel">
+        <h2 class="panel-title">Extension overview</h2>
+        <div class="info-grid">
+          <div><small>Extension name</small><strong>{{ result.name }}</strong></div>
+          <div><small>Extension version</small><strong>{{ result.version }}</strong></div>
+          <div><small>Manifest version</small><strong>V{{ result.manifest_version }}</strong></div>
+          <div><small>Analyzed permissions</small><strong>{{ result.total_rows }}</strong></div>
+        </div>
+        {% if result.has_unclassified %}<div class="alert alert-warning mt-3 mb-0">One or more required permissions are unclassified. Their risk is not assumed to be low and they add no points until classified.</div>{% endif %}
+      </div>
+      <div class="panel mt-3">
+        <h2 class="panel-title">Access and risk</h2>
+        <p class="muted mb-2">Access is what it can do. Risk is how likely it is to hurt you.</p>
+        {% with plot_points=[{'access': A.access.score, 'risk': result.score, 'low': A.range.low, 'high': A.range.high, 'name': result.name}], plot_caption=('The vertical bar is the plausible range: what the unchecked evidence could still change.' if A.range.wide else None) %}{% include "_plot.html" %}{% endwith %}
+      </div>
+      {% if A.consequences %}
+      <div class="panel mt-3">
+        <h2 class="panel-title">What it could do if misused</h2>
+        <p class="muted mb-2">{{ A.consequences.intro }}</p>
+        <ul class="consequence-list">
+          {% for c in A.consequences['items'] %}<li><code>{{ c.permission }}</code> <span>{{ c.text }}.</span></li>{% endfor %}
+        </ul>
+        {% if A.consequences.more %}<p class="form-text mb-1">And {{ A.consequences.more }} more in the permission breakdown below.</p>{% endif %}
+        {% if A.consequences.combined %}<p class="consequence-combined mb-2">{{ A.consequences.combined }}</p>{% endif %}
+        <p class="form-text mb-0">{{ A.consequences.note }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="row g-3 mt-2">
+    {% for label, value, color in [('Required', result.counts.required, 'blue'), ('Optional', result.counts.optional, 'purple'), ('High risk', result.counts.high, 'red'), ('Medium risk', result.counts.medium, 'orange'), ('Low risk', result.counts.low, 'green'), ('Unclassified', result.counts.unclassified, 'grey'), ('Combinations', result.counts.combinations, 'orange'), ('Manifest signals', result.counts.manifest_signals, 'red')] %}
+    <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><small>{{ label }}</small><strong class="stat-{{ color }}">{{ value }}</strong></div></div>
+    {% endfor %}
+  </div>
+  {% if result.optional_judgement %}
+  <div class="alert alert-info mt-4" role="status"><strong>Optional permission review:</strong> {{ result.optional_judgement }}</div>
+  {% endif %}
+
+  {% include "_policy.html" %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-bullseye me-2 panel-title-icon" aria-hidden="true"></i>Purpose context</h2>
+    <p class="mb-2"><strong>{{ result.purpose.label }}</strong>
+      {% if result.purpose.source == "declared" %}<span class="status-tag required-tag">Declared</span>
+      {% elif result.purpose.source == "inferred" %}<span class="status-tag optional-tag">Inferred · {{ result.purpose.confidence }} confidence</span>
+      {% else %}<span class="status-tag optional-tag">Not identified</span>{% endif %}
+    </p>
+    <p class="muted">{{ result.purpose.heuristic_note }} Purpose is based on the name/description or the selection provided for this scan. It cannot verify the developer's intent.</p>
+    <p><strong>{{ result.purpose.fit_summary }}</strong>.</p>
+    {% if result.purpose.matched_permissions %}
+      <p><strong>Expected permissions observed:</strong> {{ result.purpose.matched_permissions|join(", ") }}</p>
+    {% endif %}
+    {% if result.purpose.unexpected_permissions %}
+      <p class="mb-0"><strong>Permissions needing justification:</strong> {{ result.purpose.unexpected_permissions|join(", ") }}</p>
+    {% endif %}
+    {% if result.purpose.bonus %}
+      <p class="small muted mb-0">The explicit-purpose bonus reduced the score by {{ result.purpose.bonus }} points (maximum 10); it is not proof that access is safe.</p>
+    {% endif %}
+  </div>
+
+  {% if result.domain_checks %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-globe2 me-2 panel-title-icon" aria-hidden="true"></i>Manifest-referenced domains</h2>
+    <p class="muted">At most ten distinct hosts are assessed. URL heuristics run locally; only eligible hostnames are sent to enabled threat-feed providers. Reserved example/test names are not sent externally. A feed match is a strong warning, not proof by itself.</p>
+    {% if result.critical_alerts %}
+      <div class="alert alert-danger" role="alert">
+        <strong>Critical feed match:</strong>
+        {% for alert in result.critical_alerts %}<span class="d-block">{{ alert.hostname }} — {{ alert.finding_title }}</span>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Hostname</th><th>Manifest source</th><th>Offline signals</th><th>Threat feeds</th><th>Domain score</th></tr></thead>
+        <tbody>
+        {% for domain in result.domain_checks %}
+          <tr>
+            <td><code>{{ domain.hostname }}</code></td>
+            <td>{{ domain.sources|join(", ") }}</td>
+            <td>
+              {% if domain.findings %}<ul class="mb-0">{% for finding in domain.findings %}<li>{{ finding.title }}</li>{% endfor %}</ul>
+              {% else %}<span class="muted">No URL-heuristic signal</span>{% endif %}
+            </td>
+            <td>
+              {% if domain.threat_feeds %}
+                {% for feed in domain.threat_feeds %}<div><strong>{{ feed.provider }}:</strong> {{ feed.status|replace("_", " ")|capitalize }}{% if feed.match_type %} <span class="badge text-bg-secondary">{{ feed.match_type|replace("_", " ")|title }}</span>{% endif %}<span class="d-block small muted">{{ feed.detail }}</span></div>{% endfor %}
+              {% elif not domain.external_eligible %}<span class="muted">Reserved, non-public, or invalid host; no external lookup</span>
+              {% else %}<span class="muted">No feed results available</span>{% endif %}
+            </td>
+            <td><span class="risk-badge risk-{{ domain.risk_level|lower }}">{{ domain.score }}/100 · {{ domain.risk_level }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <details class="panel mt-4 fold" {% if result.counts.high >= 3 %}open{% endif %}>
+    <summary class="fold-summary"><h2 class="panel-title mb-0 d-inline">Permission breakdown</h2> <span class="muted small ms-2">{{ result.total_rows }} permissions · click to expand or collapse</span></summary>
+    <div class="section-head mt-3">
+      <div><h2 class="panel-title mb-1 visually-hidden">Permission breakdown</h2><p class="muted mb-0">Filter or search without reloading. Required permission points contribute to the score.</p></div>
+    </div>
+    <div class="permission-filters" role="search">
+      <label class="visually-hidden" for="permissionSearch">Search permissions</label>
+      <input class="form-control permission-search" id="permissionSearch" type="search" placeholder="Search permissions or categories">
+      <label class="visually-hidden" for="riskFilter">Filter by risk</label>
+      <select class="form-select risk-filter" id="riskFilter">
+        <option value="all">All risk levels</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="unclassified">Unclassified</option>
+      </select>
+      <span class="filter-count" id="filterCount" aria-live="polite">{{ result.total_rows }} permissions</span>
+    </div>
+    <div id="permissionGroups">
+      {% for category, group in result.categories.items() %}
+        {% if group.required or group.optional %}
+        <section class="category-group" data-category-section>
+          <h3 class="category-title">{{ category }}</h3>
+          <div class="table-responsive">
+            <table class="table permission-table align-middle">
+              <thead><tr><th>Permission</th><th>Status</th><th>Risk level</th><th>Score contribution</th><th>Purpose fit</th><th>Assessment</th></tr></thead>
+              <tbody>
+              {% for row in group.required %}
+                <tr class="permission-row" data-risk="{{ row.risk|lower }}" data-permission="{{ row.permission|lower }} {{ category|lower }}" data-status="required">
+                  <td><code>{{ row.permission }}</code><div class="concern">{{ row.concern }}</div></td>
+                  <td><span class="status-tag required-tag">Required</span></td>
+                  <td><span class="risk-badge risk-{{ row.risk|lower }}">{{ row.risk }}</span></td>
+                  <td><strong>{{ row.points }} pts</strong></td>
+                  <td><span class="status-tag {{ 'required-tag' if row.purpose_fit == 'Expected' else 'optional-tag' if row.purpose_fit == 'Plausible' else 'unexpected-tag' }}">{{ row.purpose_fit }}</span><div class="small muted">{{ row.purpose_reason }}</div></td>
+                  <td>{{ row.explanation }}</td>
+                </tr>
+              {% endfor %}
+              {% for row in group.optional %}
+                <tr class="permission-row" data-risk="{{ row.risk|lower }}" data-permission="{{ row.permission|lower }} {{ category|lower }}" data-status="optional">
+                  <td><code>{{ row.permission }}</code><div class="concern">{{ row.concern }}</div></td>
+                  <td><span class="status-tag optional-tag">Optional · not scored</span></td>
+                  <td><span class="risk-badge risk-{{ row.risk|lower }}">{{ row.risk }}</span></td>
+                  <td><span class="muted">Excluded</span></td>
+                  <td><span class="status-tag {{ 'required-tag' if row.purpose_fit == 'Expected' else 'optional-tag' if row.purpose_fit == 'Plausible' else 'unexpected-tag' }}">{{ row.purpose_fit }}</span><div class="small muted">{{ row.purpose_reason }}</div></td>
+                  <td>{{ row.explanation }}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <p class="empty-state{% if result.total_rows %} d-none{% endif %}" id="noPermissions">No permissions were declared in this manifest.</p>
+    <p class="empty-state d-none mt-3" id="noMatches">No permissions match the current search or risk filter.</p>
+  </details>
+
+  {% if result.authenticity %}
+  {% set au = result.authenticity %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-patch-check me-2 panel-title-icon" aria-hidden="true"></i>Authenticity</h2>
+    <div class="auth-row">
+      {% if au.identity.key_matches_id %}<span class="risk-badge risk-low">Package matches ID</span>
+      {% elif au.identity.key_matches_id is none %}<span class="risk-badge risk-medium">Could not verify</span>
+      {% else %}<span class="risk-badge risk-high">Package does not match ID</span>{% endif %}
+      <span class="muted">{{ au.identity.note }}</span>
+    </div>
+    <p class="small muted">This confirms the downloaded package belongs to that extension ID. It does not verify the signature itself or say whether the publisher can be trusted.</p>
+    {% if au.store %}
+      <h3 class="h6 mt-3">Publisher and upkeep <span class="risk-badge risk-{{ au.store.risk_level|lower }}">{{ au.store.risk_level }} · {{ au.store.score }}</span></h3>
+      {% if au.store.found %}
+      <dl class="fact-grid">
+        <div><dt>Publisher</dt><dd>{{ au.store.profile.publisher or "unknown" }}</dd></div>
+        <div><dt>Users</dt><dd>{{ "{:,}".format(au.store.profile.users) if au.store.profile.users is not none else "unknown" }}</dd></div>
+        <div><dt>Last updated</dt><dd>{{ au.store.profile.updated or "unknown" }}</dd></div>
+        <div><dt>Rating</dt><dd>{{ au.store.profile.rating if au.store.profile.rating is not none else "unknown" }}</dd></div>
+      </dl>
+      {% endif %}
+      {% if au.store.findings %}<ul class="mb-2">{% for f in au.store.findings[:4] %}<li><strong>{{ f.title }}.</strong> {{ f.text }}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">Nothing concerning about its upkeep.</p>{% endif %}
+      <a class="small" href="{{ url_for('store_reputation_page', id=au.extension_id) }}">Open the full store reputation check</a>
+    {% elif au.store_error %}
+      <p class="muted mb-0">Store reputation was not available: {{ au.store_error }} <a href="{{ url_for('store_reputation_page', id=au.extension_id) }}">Enter the details by hand</a>.</p>
+    {% else %}
+      <p class="muted mb-0">Publisher check was turned off.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if result.model_estimate %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-graph-up me-2 panel-title-icon" aria-hidden="true"></i>Learned estimate</h2>
+    <p class="plain-headline mb-1">{{ result.model_estimate.probability }}% similar to known-malicious extensions</p>
+    <p class="muted">A small model trained on {{ result.model_estimate.n_train }} labelled extensions ({{ result.model_estimate.n_malicious }} malicious). It measures resemblance to that data, not intent, and is only as good as the data. {% if not result.model_estimate.has_code %}No package code was read, so this uses the manifest only.{% endif %}</p>
+    {% if result.model_estimate.reasons %}<p class="mb-0 form-text">Main drivers: {% for name, c in result.model_estimate.reasons %}{{ name|replace('_', ' ') }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if result.version_diff %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-clock-history me-2 panel-title-icon" aria-hidden="true"></i>Changes since the last version we saw</h2>
+    {% if result.version_diff.first_seen %}
+    <p class="muted mb-0">First time this extension has been checked here. Future checks will show what each update changes.</p>
+    {% elif result.version_diff.changes %}
+    <p class="muted">Compared with version {{ result.version_diff.previous_version or "?" }} (seen {{ result.version_diff.previous_seen }}). Updates that add power are how most real attacks happen.</p>
+    <div class="website-findings">
+      {% for c in result.version_diff.changes %}
+      <article class="website-finding">
+        <div class="finding-heading"><h3>{{ c.title }}</h3><span class="risk-badge risk-{{ c.severity|lower }}">{{ c.severity }}</span></div>
+        <p>{{ c.text }}</p><small>+{{ c.points }} points</small>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted mb-0">No meaningful change since version {{ result.version_diff.previous_version or "?" }} (seen {{ result.version_diff.previous_seen }}).</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if result.code_scan %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-braces me-2 panel-title-icon" aria-hidden="true"></i>Code scan</h2>
+    <p class="muted">{{ result.code_scan.files_scanned }} script and page files were read without running them. Matches are indicators for review; some benign extensions trigger a few.</p>
+    {% if result.code_scan.findings %}
+    <div class="website-findings">
+      {% for f in result.code_scan.findings %}
+      <article class="website-finding">
+        <div class="finding-heading"><h3>{{ f.title }}</h3><span class="risk-badge risk-{{ f.severity|lower }}">{{ f.severity }}</span></div>
+        <p>{{ f.description }}</p>
+        {% if f.files %}<small class="d-block">Seen in: {{ f.files|join(", ") }}{% if f.file_count > f.files|length %} and {{ f.file_count - f.files|length }} more{% endif %}</small>{% endif %}
+        <small class="d-block">+{{ f.points }} points</small>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty-state">No suspicious code patterns were found in the scanned files.</p>{% endif %}
+    {% if result.code_scan.hosts %}
+    <details class="form-details"><summary>External hosts named in the code ({{ result.code_scan.hosts|length }})</summary>
+      <ul class="mb-0 mt-2">{% for h in result.code_scan.hosts %}<li><code>{{ h.host }}</code> <small class="muted">{{ h.files|join(", ") }}</small></li>{% endfor %}</ul></details>
+    {% endif %}
+    {% for n in result.code_scan.notes %}<p class="muted small mb-0">{{ n }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if result.combinations or result.manifest_signals or result.purpose.findings %}
+  <div class="panel mt-4">
+    <h2 class="panel-title"><i class="bi bi-exclamation-diamond me-2 panel-title-icon" aria-hidden="true"></i>Manifest and combination signals</h2>
+    <p class="muted">These checks examine declarations and combinations, not extension code or runtime behavior.</p>
+    <div class="website-findings">
+      {% for finding in result.findings %}
+      <article class="website-finding">
+        <div class="finding-heading">
+          <h3>{{ finding.title }}</h3>
+          <span class="risk-badge risk-{{ finding.severity|lower }}">{{ finding.severity }}</span>
+        </div>
+        <p>{{ finding.description }}</p>
+        {% if finding.mitre_tag %}<small class="d-block mb-2"><span class="badge text-bg-secondary">indicative mapping</span> <span class="badge text-bg-dark">{{ finding.mitre_tag }}</span> {{ finding.mitre_name }}</small>{% endif %}
+        {% if finding.matched_permissions %}
+        <small>Matched: {{ finding.matched_permissions|join(", ") }}</small>
+        {% elif finding.unexpected_permissions %}
+        <small>Review: {{ finding.unexpected_permissions|join(", ") }}</small>
+        {% endif %}
+        <small class="d-block">+{{ finding.points }} points</small>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Security recommendations</h2>
+    <ul class="recommendations">{% for item in result.recommendations %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  <div class="text-center mt-4"><a class="btn btn-primary btn-lg" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Review another extension</a></div>
+</section>
+{% endblock %}

@@ -1,0 +1,114 @@
+
+{% extends "base.html" %}
+{% block title %}Extension Review | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading tool-page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Security workspace</a>
+<h1>See what an extension can access</h1>
+    <p>Paste an extension's ID or store link. We’ll explain the access it requests, scan its code for red flags, and check it is genuine.</p>
+    <div class="page-trust-note"><i class="bi bi-shield-check" aria-hidden="true"></i> Processed in memory · Never executed · Not saved</div>
+    <div class="page-trust-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Up to ten manifest-referenced hostnames may be checked against configured threat feeds. <a href="{{ url_for('privacy') }}">Review lookup privacy</a>.</span></div>
+  </div>
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="panel upload-panel">
+    <ul class="nav nav-pills input-tabs mb-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pane-id" type="button" role="tab"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Extension ID or link</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-upload" type="button" role="tab"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Upload a file</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-manual" type="button" role="tab"><i class="bi bi-keyboard me-1" aria-hidden="true"></i>Type permissions</button></li>
+    </ul>
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="pane-id" role="tabpanel">
+        <h2 class="panel-title">Paste the extension ID or its store link</h2>
+        <p class="muted">We download the published package from Google, read its permissions and code without running it, and check it is genuine. No file hunting needed.</p>
+        <form action="{{ url_for('analyze') }}" method="post" data-loading="Downloading and scanning…" data-steps="Downloading the package|Reading the manifest|Scanning the code|Checking the store record" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="mode" value="store">
+          <input type="hidden" name="purpose_profile" value="auto">
+          <label class="form-label fw-bold" for="extension_ref">Extension ID or Chrome Web Store link</label>
+          <input class="form-control" id="extension_ref" name="extension_ref" maxlength="300" required value="{{ prefill_ref|default('') }}" placeholder="cjpalhdlnbpafiamejdnhcphjbkeiagm  or  https://chromewebstore.google.com/detail/…">
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" role="switch" id="check_store" name="check_store" checked>
+            <label class="form-check-label" for="check_store"><strong>Also check authenticity</strong> <span class="muted">(publisher, users, last update, and that the package matches the ID)</span></label>
+          </div>
+          <details class="form-details"><summary>Where do I find the ID?</summary>
+            <p class="small mt-2 mb-0">Open <code>chrome://extensions</code>, turn on <em>Developer mode</em>, and copy the 32-letter ID under the extension's name. Or copy the address of its Chrome Web Store page. Only published store extensions can be fetched this way; for others use <em>Upload a file</em>.</p></details>
+          <button class="btn btn-primary w-100 mt-2" type="submit" {% if external_disabled %}disabled{% endif %}><i class="bi bi-search me-2" aria-hidden="true"></i><span class="btn-label">Analyze extension</span></button>
+          {% if external_disabled %}<p class="form-text">External lookups are disabled by the application configuration.</p>{% endif %}
+        </form>
+      </div>
+
+      <div class="tab-pane fade" id="pane-upload" role="tabpanel">
+        <h2 class="panel-title">Upload a manifest or package</h2>
+        <form action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="mode" value="upload">
+          <label class="form-label fw-bold" for="uploadPurpose">What is this extension intended to do?</label>
+          <select class="form-select" id="uploadPurpose" name="purpose_profile">
+            <option value="auto">Auto-detect from manifest name and description</option>
+            {% for key, profile in purpose_profiles.items() if key != "general" %}
+            <option value="{{ key }}">{{ profile.label }}</option>
+            {% endfor %}
+            <option value="general">Other</option>
+          </select>
+          <p class="form-text">The purpose profile adds context, not certainty. An explicitly selected profile can reduce the score by at most 10 points for expected permissions.</p>
+          <label class="upload-zone" for="manifest">
+            <span class="upload-symbol"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></span>
+            <strong id="fileLabel">Choose a manifest.json or extension package</strong>
+            <span>Drop a manifest.json, or a .zip / .crx package for a code scan</span>
+            <span class="upload-meta">JSON up to 1 MB <span aria-hidden="true">·</span> package up to 8 MB</span>
+            <input class="form-control visually-hidden" type="file" id="manifest" name="manifest" accept=".json,.zip,.crx,application/json,application/zip" required>
+          </label>
+          <details class="form-details"><summary>How do I find manifest.json?</summary>
+            <ol class="small mt-2 mb-0">
+              <li>Open <code>chrome://extensions</code> and turn on <em>Developer mode</em>; copy the extension's ID.</li>
+              <li>Windows: <code>%LOCALAPPDATA%\Google\Chrome\User Data\Default\Extensions\&lt;ID&gt;\&lt;version&gt;\</code> (paste into File Explorer's address bar).</li>
+              <li>Mac: <code>~/Library/Application Support/Google/Chrome/Default/Extensions/&lt;ID&gt;/</code>. Linux: <code>~/.config/google-chrome/Default/Extensions/&lt;ID&gt;/</code>.</li>
+              <li>Upload <code>manifest.json</code>, or zip the whole version folder to also scan its code. It is easier to use the ID tab.</li>
+            </ol></details>
+          <button class="btn btn-primary w-100 mt-2" type="submit"><i class="bi bi-search me-2" aria-hidden="true"></i>Review extension</button>
+        </form>
+      </div>
+
+      <div class="tab-pane fade" id="pane-manual" role="tabpanel">
+        <h2 class="panel-title">Type the permissions</h2>
+        <p class="muted manual-intro">Separate each permission with a comma. For example: <code>storage, tabs, history</code></p>
+        <form action="{{ url_for('analyze') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="mode" value="manual">
+          <label class="form-label fw-bold" for="manualPurpose">Declared purpose (optional)</label>
+          <select class="form-select" id="manualPurpose" name="purpose_profile">
+            <option value="auto">Auto-detect</option>
+            {% for key, profile in purpose_profiles.items() if key != "general" %}
+            <option value="{{ key }}">{{ profile.label }}</option>
+            {% endfor %}
+            <option value="general">Other</option>
+          </select>
+          <div class="row g-3 mt-0">
+            <div class="col-md-4"><label class="form-label" for="manual_name">Extension name <span class="text-secondary">(optional)</span></label><input class="form-control" id="manual_name" name="manual_name" placeholder="e.g. Reading helper"></div>
+            <div class="col-md-8"><label class="form-label" for="manual_permissions">Requested permissions</label><input class="form-control" id="manual_permissions" name="manual_permissions" placeholder="storage, tabs, history" required></div>
+          </div>
+          <button class="btn btn-outline-primary mt-3" type="submit"><i class="bi bi-arrow-right-circle me-2" aria-hidden="true"></i>Review entered permissions</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <details class="panel mt-4 sample-details">
+    <summary><i class="bi bi-collection me-2" aria-hidden="true"></i>Explore sample permission sets</summary>
+    <ul class="sample-list mt-3">
+      <li><span class="dot low"></span><div><b>Low-risk example</b><small>storage, alarms</small></div><code>LOW</code></li>
+      <li><span class="dot medium"></span><div><b>Medium-risk example</b><small>tabs, downloads, storage</small></div><code>MED</code></li>
+      <li><span class="dot high"></span><div><b>High-risk example</b><small>history, cookies, broad access</small></div><code>HIGH</code></li>
+      <li><span class="dot high"></span><div><b>Session-stealer pattern</b><small><code>samples/session_stealer.json</code></small></div><code>HIGH</code></li>
+      <li><span class="dot high"></span><div><b>Notes overreach</b><small><code>samples/note_taking_overreach.json</code></small></div><code>HIGH</code></li>
+    </ul>
+    <p class="muted small mb-0">Sample JSON files are in the project's <code>samples</code> folder.</p>
+  </details>
+  <div class="panel mt-4 tool-hint">
+    <div><strong>Just want the publisher check?</strong> <span class="muted">See who publishes an extension, how many people use it and when it was last updated.</span></div>
+    <a class="btn btn-outline-primary" href="{{ url_for('store_reputation_page') }}"><i class="bi bi-shop me-1" aria-hidden="true"></i>Store reputation</a>
+  </div>
+</section>
+{% endblock %}

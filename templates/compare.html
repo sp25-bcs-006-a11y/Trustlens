@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Compare two extensions | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('analyze') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Extension review</a>
+    <h1>Compare two extensions</h1>
+    <p>Upload two manifests or packages, such as two VPNs or two tab managers. The comparison uses the same checks as a single review.</p>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="panel">
+    <form action="{{ url_for('compare_extensions') }}" method="post" enctype="multipart/form-data" data-loading="Comparing…" data-steps="Reading the first extension|Reading the second extension|Writing the comparison">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-bold" for="manifest_a">First extension</label>
+          <input class="form-control" type="file" id="manifest_a" name="manifest_a" accept=".json,.zip,.crx" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold" for="manifest_b">Second extension</label>
+          <input class="form-control" type="file" id="manifest_b" name="manifest_b" accept=".json,.zip,.crx" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-bold" for="comparePurpose">Purpose, if you know it (applies to both)</label>
+          <select class="form-select" id="comparePurpose" name="purpose_profile">
+            <option value="auto">Auto-detect from each manifest</option>
+            {% for key, profile in purpose_profiles.items() if key != "general" %}
+            <option value="{{ key }}">{{ profile.label }}</option>
+            {% endfor %}
+            <option value="general">Other</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Compare</button>
+    </form>
+  </div>
+
+  {% if left and right %}
+  {% with v_tone=verdict_tone, v_title=verdict_title, v_text=verdict_text %}{% include "_verdict.html" %}{% endwith %}
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="panel">
+        <h2 class="panel-title">Side by side</h2>
+        <div class="table-responsive">
+          <table class="table align-middle compare-table">
+            <thead><tr><th scope="col"></th><th scope="col">{{ left.name }}</th><th scope="col">{{ right.name }}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Risk</th>
+                <td><span class="risk-badge risk-{{ left.risk_level|lower }}">{{ left.score }} · {{ left.risk_level }}</span></td>
+                <td><span class="risk-badge risk-{{ right.risk_level|lower }}">{{ right.score }} · {{ right.risk_level }}</span></td></tr>
+              <tr><th scope="row">Access</th><td>{{ left.assessment.access.label }} ({{ left.assessment.access.score }})</td><td>{{ right.assessment.access.label }} ({{ right.assessment.access.score }})</td></tr>
+              <tr><th scope="row">Confidence</th><td>{{ left.assessment.confidence }}</td><td>{{ right.assessment.confidence }}</td></tr>
+              <tr><th scope="row">Plausible range</th><td>{{ left.assessment.range.low }}–{{ left.assessment.range.high }}</td><td>{{ right.assessment.range.low }}–{{ right.assessment.range.high }}</td></tr>
+              <tr><th scope="row">Permissions requested</th><td>{{ left.counts.required }}</td><td>{{ right.counts.required }}</td></tr>
+              <tr><th scope="row">High-risk permissions</th><td>{{ left.counts.high }}</td><td>{{ right.counts.high }}</td></tr>
+              <tr><th scope="row">Purpose</th><td>{{ left.purpose.label }}</td><td>{{ right.purpose.label }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel">
+        <h2 class="panel-title">Access and risk</h2>
+        {% with plot_points=[{'access': left.assessment.access.score, 'risk': left.score, 'label': 'A', 'name': left.name}, {'access': right.assessment.access.score, 'risk': right.score, 'label': 'B', 'name': right.name}], plot_caption='A is ' ~ left.name ~ '. B is ' ~ right.name ~ '.' %}{% include "_plot.html" %}{% endwith %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-1">
+    {% for ext, label in [(left, 'A'), (right, 'B')] %}
+    <div class="col-md-6">
+      <div class="panel h-100">
+        <h2 class="panel-title">{{ label }}: {{ ext.name }}</h2>
+        {% if ext.assessment.drivers %}
+        <p class="mb-1 fw-semibold small">Main reasons for its score</p>
+        <ul class="driver-list mb-3">
+          {% for d in ext.assessment.drivers[:4] %}
+          <li class="driver {{ 'driver-risk' if d.points > 0 else 'driver-good' }}"><span class="driver-pts">{{ '+' ~ d.points if d.points > 0 else '−' ~ (d.points|abs) }}</span><span class="driver-text">{{ d.text }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if ext.assessment.consequences %}
+        <p class="mb-1 fw-semibold small">If misused, it could</p>
+        <ul class="consequence-list mb-0">
+          {% for c in ext.assessment.consequences['items'][:3] %}<li><code>{{ c.permission }}</code> <span>{{ c.text }}.</span></li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="form-text mt-3">Both results come from the manifest and any package code that was uploaded. A missing check is never counted as clean; see each review for what could not be verified.</p>
+  {% endif %}
+</section>
+{% endblock %}

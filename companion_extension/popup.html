@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ExtensionGuard Companion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>ExtensionGuard</h1>
+    <button id="sync" type="button">Sync now</button>
+  </header>
+  <section id="page" class="page-card" aria-live="polite">
+    <div class="page-head"><span class="page-label">This page</span><span id="pageHost" class="page-host">–</span></div>
+    <button id="checkPage" type="button" class="primary">Check this page</button>
+    <p id="pageSends" class="hint"></p>
+    <div id="pageResult" class="page-result" hidden></div>
+  </section>
+  <h2 class="section-title">Your extensions</h2>
+  <p id="status" class="status" role="status">Loading…</p>
+  <ul id="list" class="list"></ul>
+  <footer>
+    <a id="inventory" href="#" target="_blank" rel="noopener noreferrer">Open full inventory</a>
+    <a id="settings" href="#">Settings</a>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

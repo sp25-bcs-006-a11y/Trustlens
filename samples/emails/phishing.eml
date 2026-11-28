@@ -1,0 +1,23 @@
+From: PayPal Support <billing.notice@gmail.com>
+Return-Path: <bounce@mailer.example.invalid>
+Reply-To: <verify@mailer.example.invalid>
+Date: Tue, 20 Jan 2026 10:00:00 +0000
+Message-ID: <billing-20260120@mailer.example.invalid>
+Authentication-Results: mx.example.invalid; spf=fail; dkim=fail; dmarc=fail
+Subject: URGENT! Confirm identity within 24 hours!
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="phishing-boundary"
+
+--phishing-boundary
+Content-Type: text/plain; charset=utf-8
+
+Dear customer,
+
+Your account is locked. Confirm identity now to receive your refund:
+https://paypal-account.example.invalid/verify
+--phishing-boundary
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+
+synthetic attachment payload
+--phishing-boundary--

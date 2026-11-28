@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Simple Notes",
+  "version": "1.0.0",
+  "description": "A synthetic notes extension showing permissions that exceed a basic note-taking feature.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "cookies",
+    "history",
+    "clipboardRead",
+    "downloads",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

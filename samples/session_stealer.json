@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Session Support Utility",
+  "version": "1.0.0",
+  "description": "A synthetic example of excessive access to browsing sessions and account activity.",
+  "permissions": [
+    "history",
+    "tabs",
+    "cookies",
+    "identity.email",
+    "scripting",
+    "webRequest",
+    "downloads",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

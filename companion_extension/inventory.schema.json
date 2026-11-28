@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://extensionguard.local/schemas/inventory-request.json",
+  "title": "ExtensionGuard inventory request (POST /api/v1/inventory)",
+  "description": "Body sent by the companion extension. The serialised body must be smaller than 256 KB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["device_label", "extensions"],
+  "properties": {
+    "device_label": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "extensions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "version", "enabled", "permissions", "host_permissions", "install_type"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-p]{32}$" },
+          "name": { "type": "string", "maxLength": 200 },
+          "version": { "type": "string", "maxLength": 50 },
+          "enabled": { "type": "boolean" },
+          "permissions": {
+            "type": "array",
+            "maxItems": 100,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          "host_permissions": {
+            "type": "array",
+            "maxItems": 100,
+            "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          "install_type": { "type": "string", "maxLength": 32 },
+          "update_url": { "type": "string", "maxLength": 2048 }
+        }
+      }
+    }
+  }
+}

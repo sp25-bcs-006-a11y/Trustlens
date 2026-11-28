@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Email Analyzer | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading">
+    <a class="back-link page-back-link" href="{{ url_for('index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Security workspace</a>
+<h1>Review a suspicious email</h1>
+    <p>Inspect sender, authentication, language, and link signals locally. Links are analyzed without opening or contacting them.</p>
+    <div class="page-trust-note"><i class="bi bi-shield-lock" aria-hidden="true"></i> Email content and attachment hashes are not sent to providers. <a href="{{ url_for('privacy') }}">Review lookup privacy</a>.</div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="panel">
+    <h2 class="panel-title">Add the email</h2>
+    <form action="{{ url_for('email_analyzer') }}" method="post" enctype="multipart/form-data" data-loading="Analyzing…" data-steps="Reading the headers|Checking the links|Looking for pressure and fakery|Scoring the message" id="emailForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <ul class="nav nav-pills input-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link {{ '' if error_tab == 'file' else 'active' }}" id="tab-paste" data-bs-toggle="pill" data-bs-target="#pane-paste" type="button" role="tab"><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Paste</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link {{ 'active' if error_tab == 'file' }}" id="tab-file" data-bs-toggle="pill" data-bs-target="#pane-file" type="button" role="tab"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Upload .eml</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade {{ '' if error_tab == 'file' else 'show active' }}" id="pane-paste" role="tabpanel">
+          <textarea class="form-control mb-2" id="emailText" name="email_text" rows="9" aria-label="Email source or headers"
+                    placeholder="Paste the full message including its headers.">{{ sample_text or "" }}</textarea>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-sm btn-outline-primary" type="button" id="pasteClipboard"><i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i>Paste from clipboard</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" id="clearEmail">Clear</button>
+          </div>
+        </div>
+        <div class="tab-pane fade {{ 'show active' if error_tab == 'file' }}" id="pane-file" role="tabpanel">
+          <label class="upload-zone" for="emailFile">
+            <span class="upload-symbol"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i></span>
+            <strong id="emailFileLabel">Choose an .eml file</strong>
+            <span>Drop it here or browse. Saved from Gmail, Outlook, Thunderbird or Apple Mail.</span>
+            <span class="upload-meta">.eml · up to 1 MB</span>
+            <input class="visually-hidden" id="emailFile" name="email_file" type="file" accept=".eml,message/rfc822,text/plain">
+          </label>
+        </div>
+      </div>
+
+      <details class="form-details">
+        <summary>How do I get the raw email?</summary>
+        <ul class="mt-2 mb-0 small">
+          <li><strong>Gmail:</strong> open the message, click the three dots, choose <em>Download message</em> (.eml) or <em>Show original</em> and copy all.</li>
+          <li><strong>Outlook (web):</strong> open the message, More actions, <em>View</em>, <em>View message source</em>.</li>
+          <li><strong>Outlook (desktop):</strong> drag the message to your desktop to save it as a file if it saves as .eml, or open File, Properties and copy the Internet headers. Outlook's own .msg format is not supported.</li>
+          <li><strong>Yahoo:</strong> More, <em>View raw message</em>.</li>
+        </ul>
+      </details>
+      <details class="form-details">
+        <summary>Try a sample instead</summary>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% for sample_key, label in samples.items() %}
+            <a class="btn btn-sm {{ 'btn-primary' if selected_sample == sample_key else 'btn-outline-primary' }}" href="{{ url_for('email_analyzer', sample=sample_key) }}">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="form-details">
+        <summary>Online link checks (optional)</summary>
+        <div class="form-check mt-2">
+          <input class="form-check-input" id="onlineFeedCheck" name="online_feed_check" type="checkbox">
+          <label class="form-check-label" for="onlineFeedCheck">Also check up to 10 links with configured online threat feeds</label>
+        </div>
+        <p class="form-text">If selected, sanitized link URLs may be sent to configured providers. Safe Browsing and URLhaus omit query strings unless <code>EXTENSIONGUARD_FEED_SEND_QUERY=1</code>; PhishTank may receive them. Credentials and fragments are removed. Unselected scans use only local cached results.</p>
+      </details>
+      <button class="btn btn-primary mt-2" type="submit"><i class="bi bi-shield-check me-2" aria-hidden="true"></i><span class="btn-label">Analyze email</span></button>
+    </form>
+    <p class="small muted mt-3 mb-0">The message is processed for this response only. It is not saved in history or written to application logs. If a file is chosen, it is analyzed instead of pasted text.</p>
+  </div>
+
+  {% if result %}
+  {% if result.online_feeds_requested and not result.online_feeds_enabled %}
+  <div class="alert alert-warning mt-4" role="status">Online feed checks were requested but are disabled by application configuration. No external link queries were sent.</div>
+  {% elif result.online_feeds_enabled %}
+  <div class="alert alert-info mt-4" role="status">
+    Online checks were enabled for this scan. {% if result.online_feed_limit_reached %}Only the first 10 links were checked online; remaining links used local cached results only.{% else %}At most 10 links were checked online.{% endif %}
+  </div>
+  {% endif %}
+  {% with v_tone=result.risk_level|lower,
+          v_title={'High': 'This message looks like phishing or a scam.', 'Medium': 'This message has suspicious signs.', 'Low': 'No strong phishing signs found.'}[result.risk_level],
+          v_text={'High': 'Do not click its links, open attachments or reply. Delete it, or report it as phishing.', 'Medium': 'Be careful. Check the sender and links yourself before clicking anything.', 'Low': 'Still be careful with unexpected requests for money, passwords or codes.'}[result.risk_level],
+          v_chip='Score ' ~ result.score ~ '/100', v_pos=result.score %}{% include "_verdict.html" %}{% endwith %}
+  <div class="row g-4 mt-2">
+    <div class="col-lg-5">
+      <div class="score-card">
+        <div class="eyebrow">Email risk indicator</div>
+        <div class="score-line"><span class="score-number">{{ result.score }}</span><span class="score-outof">/ 100</span></div>
+        <span class="risk-badge risk-{{ result.risk_level|lower }}">{{ result.risk_level }}</span>
+        <progress class="score-meter riskbar-{{ result.risk_level|lower }}"
+                  value="{{ result.score }}" max="100" aria-label="Estimated email risk">{{ result.score }}</progress>
+        <p class="score-caption">The score combines visible signals; it is not proof that a message is fraudulent or safe.</p>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h2 class="panel-title">Review summary</h2>
+        <div class="info-grid">
+          <div><small>Sender display name</small><strong>{{ result.sender_display_name or "Not available" }}</strong></div>
+          <div><small>Sender domain</small><strong>{{ result.sender_domain or "Not available" }}</strong></div>
+          <div><small>Links reviewed</small><strong>{{ result.link_count }}</strong></div>
+          <div><small>Attachments reviewed</small><strong>{{ result.attachments|length }}</strong></div>
+          <div><small>Findings</small><strong>{{ result.findings|length }}</strong></div>
+          <div><small>Network lookups</small><strong>None</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% include "_policy.html" %}
+  <div class="panel mt-4">
+    <h2 class="panel-title">Email links</h2>
+    {% if result.links %}
+      <p class="muted">Only host names and URL-risk signals are shown. Destinations were not contacted.</p>
+      {% if result.highest_risk_link %}
+        <div class="email-highest-link">
+          <strong>Highest-risk link</strong>
+          <span>{{ result.highest_risk_link.hostname }}</span>
+          <span class="risk-badge risk-{{ result.highest_risk_link.risk_level|lower }}">{{ result.highest_risk_link.risk_level }} · {{ result.highest_risk_link.score }}/100</span>
+        </div>
+      {% endif %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Host</th><th>Risk signal score</th><th>Level</th><th>Signals</th></tr></thead>
+          <tbody>
+          {% for link in result.links %}
+            <tr>
+              <td>{{ link.hostname }}</td>
+              <td>{{ link.score }}/100</td>
+              <td><span class="risk-badge risk-{{ link.risk_level|lower }}">{{ link.risk_level }}</span></td>
+              <td>
+                {{ link.signal_titles|join(", ") if link.signal_titles else "No URL pattern signal detected" }}
+                {% if link.threat_feeds %}
+                  <ul class="small mb-0 mt-1">
+                  {% for feed in link.threat_feeds %}
+                    <li>{{ feed.provider }}: {{ feed.status|replace("_", " ") }}{% if feed.match_type %} — {{ feed.match_type|replace("_", " ")|title }}{% endif %}{% if feed.category %} ({{ feed.category }}){% endif %}{% if feed.detail %} — {{ feed.detail }}{% endif %}</li>
+                  {% endfor %}
+                  </ul>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state mb-0">No HTTP or HTTPS links were found in the message.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Attachments</h2>
+    {% if result.attachments %}
+      <p class="muted">At most 20 attachments are listed. Filenames, declared content types, and SHA-256 fingerprints are checked; content is not classified or executed.</p>
+      {% if result.attachment_limit_reached %}<p class="alert alert-warning">The message contains more than 20 attachments; additional attachments were not analyzed.</p>{% endif %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Filename</th><th>Declared content type</th><th>SHA-256</th><th>Signals / cached hash matches</th></tr></thead>
+          <tbody>
+          {% for attachment in result.attachments %}
+            <tr>
+              <td>{{ attachment.filename }}</td>
+              <td>{{ attachment.content_type }}</td>
+              <td><code>{{ attachment.sha256 }}</code></td>
+              <td>
+                {{ attachment.finding_titles|join(", ") if attachment.finding_titles else "No filename/type signal detected" }}
+                {% for feed in attachment.threat_feeds %}
+                  <span class="d-block">{{ feed.provider }}: {{ feed.status|replace("_", " ") }}</span>
+                {% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state mb-0">No attachments were found.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel mt-4">
+    <h2 class="panel-title">Findings and advice</h2>
+    {% if result.findings %}
+      <div class="website-findings">
+      {% for finding in result.findings %}
+        <article class="website-finding">
+          <div class="finding-heading">
+            <h3>{{ finding.title }}</h3>
+            <span class="risk-badge risk-{{ finding.severity|lower }}">{{ finding.severity }}</span>
+          </div>
+          <p>{{ finding.advice }}</p>
+        </article>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state mb-0">These checks did not find common warning signals. This does not confirm authenticity.</p>
+    {% endif %}
+    <ul class="mt-3 mb-0">{% for advice in result.recommendations %}<li>{{ advice }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="website-disclaimer mt-4">
+    <strong>Privacy and scope</strong>
+    <p class="mb-0">Email contents, headers, attachment contents, and full URLs are not stored in scan history or logs. Attachment bytes are accessed only in memory to calculate SHA-256; content is never executed, classified, or sent to a provider. Link checks use local URL heuristics by default. If online checks are selected, at most 10 sanitized link URLs are sent to enabled providers. Safe Browsing and URLhaus omit query strings unless <code>EXTENSIONGUARD_FEED_SEND_QUERY=1</code>; PhishTank may receive the query, and credentials and fragments are removed. Cached matches can be checked locally without sending the email or attachment hashes. Set <code>EXTENSIONGUARD_DISABLE_EXTERNAL=1</code> to disable all external lookups. Sender and authentication signals are heuristic and do not prove authenticity. <a href="{{ url_for('privacy') }}">More privacy details</a>.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ExtensionGuard Companion – Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>ExtensionGuard Companion</h1>
+    <p class="lead">Connect this browser to your own ExtensionGuard server. Nothing is sent until you add a token.</p>
+
+    <form id="form" autocomplete="off">
+      <label for="serverUrl">Server URL</label>
+      <input id="serverUrl" type="url" placeholder="http://127.0.0.1:5000" required>
+      <p class="hint">Local addresses work out of the box. For any other server, use <strong>https</strong>; Chrome will ask you to allow access to that one address only.</p>
+
+      <label for="apiToken">API token</label>
+      <input id="apiToken" type="password" placeholder="Paste a token from Admin → API tokens" autocomplete="new-password">
+      <p class="hint" id="tokenState">No token saved.</p>
+
+      <label for="deviceLabel">Device label</label>
+      <input id="deviceLabel" type="text" maxlength="64" placeholder="My browser">
+
+      <div class="actions">
+        <button type="submit">Save</button>
+        <button type="button" id="test" class="secondary">Test connection</button>
+        <button type="button" id="clearToken" class="secondary">Remove token</button>
+      </div>
+      <p id="message" class="message" role="status"></p>
+    </form>
+
+    <section>
+      <h2>Local event log</h2>
+      <p class="hint">A hash-chained record of syncs, installs and alerts kept only in this browser.</p>
+      <p id="integrity" class="integrity" role="status">Checking…</p>
+      <button type="button" id="export" class="secondary">Export as JSON Lines</button>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

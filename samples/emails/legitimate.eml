@@ -1,0 +1,15 @@
+From: Project Colleague <alex@company.example>
+To: Sam <sam@company.example>
+Date: Tue, 20 Jan 2026 10:00:00 +0000
+Message-ID: <weekly-notes-20260120@company.example>
+Subject: Weekly project notes
+Authentication-Results: mx.company.example; spf=pass; dkim=pass; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Sam,
+
+Here are the notes from our weekly project review. The next meeting is on Thursday.
+
+Regards,
+Alex

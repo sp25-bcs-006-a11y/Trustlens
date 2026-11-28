@@ -1,0 +1,14 @@
+{
+ "manifest_version": 3,
+ "name": "Free Coupons",
+ "description": "Deals and coupons",
+ "permissions": [
+  "cookies",
+  "history",
+  "webRequest",
+  "tabs"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ]
+}

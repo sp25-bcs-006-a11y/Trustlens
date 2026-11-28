@@ -1,0 +1,8 @@
+{
+ "manifest_version": 3,
+ "name": "Sticky Notes",
+ "description": "Simple notes",
+ "permissions": [
+  "storage"
+ ]
+}

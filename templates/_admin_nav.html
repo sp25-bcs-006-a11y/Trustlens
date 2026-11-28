@@ -1,0 +1,10 @@
+{% set ep = request.endpoint or '' %}
+<nav class="admin-tabs" aria-label="Admin sections">
+  <a class="{{ 'active' if ep == 'admin.admin_home' }}" href="{{ url_for('admin.admin_home') }}"><i class="bi bi-house" aria-hidden="true"></i>Overview</a>
+  <a class="{{ 'active' if ep == 'admin.admin_lists' }}" href="{{ url_for('admin.admin_lists') }}"><i class="bi bi-shield-check" aria-hidden="true"></i>Allow &amp; block</a>
+  <a class="{{ 'active' if ep == 'admin.admin_domains' }}" href="{{ url_for('admin.admin_domains') }}"><i class="bi bi-radar" aria-hidden="true"></i>Domain watch</a>
+  <a class="{{ 'active' if ep in ['admin.admin_inventory', 'admin.admin_events'] }}" href="{{ url_for('admin.admin_inventory') }}"><i class="bi bi-pc-display" aria-hidden="true"></i>Devices</a>
+  <a class="{{ 'active' if ep == 'admin.admin_users' }}" href="{{ url_for('admin.admin_users') }}"><i class="bi bi-people" aria-hidden="true"></i>Users</a>
+  <a class="{{ 'active' if ep == 'admin.admin_tokens' }}" href="{{ url_for('admin.admin_tokens') }}"><i class="bi bi-key" aria-hidden="true"></i>API tokens</a>
+  <a class="{{ 'active' if ep == 'admin.admin_audit' }}" href="{{ url_for('admin.admin_audit') }}"><i class="bi bi-journal-check" aria-hidden="true"></i>Audit log</a>
+</nav>

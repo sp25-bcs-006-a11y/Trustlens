@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}API tokens | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="page-heading"><h1>API tokens</h1>
+    <p>Tokens let the companion Chrome extension report installed extensions. Only a hash is stored, so a token is shown once.</p></div>
+  {% include "_admin_nav.html" %}
+  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  {% if new_token %}
+  <div class="alert alert-warning token-reveal" role="status">
+    <strong>Copy this token now. It will not be shown again.</strong>
+    <div class="token-box"><code id="newToken">{{ new_token }}</code><button class="btn btn-sm btn-primary" type="button" data-copy-target="newToken"><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy</button></div>
+  </div>
+  {% endif %}
+  <div class="panel mb-4">
+    <h2 class="panel-title">Create a token</h2>
+    <form method="post" action="{{ url_for('admin.admin_tokens') }}" class="d-flex flex-wrap gap-2" data-loading="Creating…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control token-name" name="name" maxlength="80" placeholder="Device or person, e.g. Faizan laptop" required>
+      <button class="btn btn-primary" type="submit"><span class="btn-label">Create token</span></button>
+    </form>
+  </div>
+  <div class="panel table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Name</th><th>Created</th><th>By</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for t in tokens %}
+        <tr><td>{{ t.name }}</td><td>{{ t.created_at[:10] }}</td><td>{{ t.created_by }}</td><td>{{ t.last_used_at[:16]|replace("T", " ") if t.last_used_at else "Never" }}</td>
+          <td>{% if t.revoked_at %}<span class="risk-badge risk-high">Revoked</span>{% else %}<span class="risk-badge risk-low">Active</span>{% endif %}</td>
+          <td>{% if not t.revoked_at %}<form method="post" action="{{ url_for('admin.admin_tokens_revoke', token_id=t.id) }}" data-confirm="Revoke this token? Devices using it will stop syncing."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button></form>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="empty-state">No tokens yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

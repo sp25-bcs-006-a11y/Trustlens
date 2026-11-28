@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign in | ExtensionGuard{% endblock %}
+{% block content %}
+<section class="container page-wrap">
+  <div class="auth-card panel">
+<h1 class="h3">Welcome back</h1>
+    <p class="muted">Sign in to manage allow and block lists, devices and API tokens.</p>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if no_accounts %}
+    <div class="alert alert-info" role="status">No accounts exist yet. Create the first administrator on the server with <code>python manage.py create-admin</code>.</div>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.login') }}" data-loading="Signing in…">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+      <label class="form-label fw-bold" for="username">Username</label>
+      <input class="form-control mb-3" id="username" name="username" type="text" autocomplete="username" required autofocus>
+      <label class="form-label fw-bold" for="password">Password</label>
+      <input class="form-control mb-4" id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn btn-primary w-100" type="submit"><span class="btn-label">Sign in</span></button>
+    </form>
+  </div>
+</section>
+{% endblock %}
